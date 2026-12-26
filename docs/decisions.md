@@ -38,8 +38,8 @@
 | P10 | Cordis 管理任务范围内的记忆访问，用户级服务负责持久化 | RFC 002 装卸方向获认可，新增的记忆联动仍待验证。[联动方案](rfcs/002-scopes.md#memory) |
 | P11 | 同一个 Arc 先整理有来源的记忆，再从独立的纠错证据提出改进候选 | [只读整理与反思](evolution.md#review)只做合成走查。实际保留、触发频率和试用规则待评审 |
 | P12 | 应用层协调会话，Agent Core 提议，Runtime Core 独立核验并执行 | [RFC 003](rfcs/003-application.md) 待评审。现有演示仍由运行时调用规划器，Phase 2 尚未启动 |
-| P13 | 将能力视为有可用时段的资源。已知通知时段冲突时优先在允许范围内提前，未知时不猜测 | [时间冲突案例](cases/interface-analysis.md#time)区分原始意图、实际计划和投递结果。提前范围、错过后的策略待评审 |
-| P14 | 受信宿主发起主动互动，Agent 可以选择保持安静 | [接口评议](cases/interface-analysis.md#interfaces)复用会话流程。单独检查观察、打扰与记忆权限，避免把系统事件当作用户指令 |
+| P13 | 将能力视为有可用时段的资源。已知通知时段冲突时优先在允许范围内提前，未知时不猜测 | [RFC 003 · availability](rfcs/003-application.md#availability)区分原始意图、实际计划和投递结果。提前范围、错过后的策略待评审 |
+| P14 | 受信宿主发起主动互动，Agent 可以选择保持安静 | [RFC 003 · onTrigger](rfcs/003-application.md#trigger)复用会话流程。单独检查观察、打扰与记忆权限，避免把系统事件当作用户指令 |
 
 <a id="validation"></a>
 ## 待验证

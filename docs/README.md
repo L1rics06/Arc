@@ -14,7 +14,8 @@
 | Arc 会记住什么 | [共享记忆](memory.md) · [整理与反思](evolution.md#review) · [如何评估改进](evaluation.md) |
 | 用户怎么纠正 Arc | [澄清与纠错](cases/clarification.md) · [项目偏好](cases/project-preference.md) · [QQ 提醒](cases/qq-reminder.md) |
 | 哪些设计已经决定 | [决策记录](decisions.md) · [自进化草案](rfcs/001-evolution.md) · [插件作用域草案](rfcs/002-scopes.md) |
-| 下一步的模块如何协作 | [数据职责与接口评审稿](data-core-review.md) · [评审稿 PDF](../output/pdf/Arc-data-core-review.pdf) · [应用层与双核心接口草案](rfcs/003-application.md) |
+| 各模块怎样调用 | [RFC 003 调用图](rfcs/003-application.md) · [主动搭话](rfcs/003-application.md#trigger) · [提前提醒](rfcs/003-application.md#availability) · [接口签名](rfcs/003-application.md#contracts) |
+| 早期数据层讨论 | [数据职责与接口评审稿](data-core-review.md) · [评审稿 PDF](../output/pdf/Arc-data-core-review.pdf) |
 | 如何参与开发 | [协作指南](../AGENTS.md) · [文档维护](contributing.md) |
 
 **阅读提示**　决策记录用 D 标记已确认事项、P 标记提案、V 标记待验证问题。场景和草案描述产品目标，实际功能以运行记录为准。

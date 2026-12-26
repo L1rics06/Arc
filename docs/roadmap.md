@@ -2,7 +2,7 @@
 
 # Arc 的开发路线
 
-**[Data Core 首版](data-core.md)已完成本地日程验证，Phase 2 尚未启动。** 已把 11 条场景评价与[接口草案](rfcs/003-application.md)和代码逐项对照。下一步评审[跨入口续问、主动互动和通知时间冲突](cases/interface-analysis.md)，第 09 题仍开放。
+**[Data Core 首版](data-core.md)已完成本地日程验证，Phase 2 尚未启动。** [RFC 003 第二版](rfcs/003-application.md)已根据[首轮评价](cases/interface-analysis.md)补入宿主事件入口和能力可用时段查询。下一步评审[场景调用与故障处理](rfcs/003-application.md#status)，第 09 题仍开放。
 
 ## Phase 2 交付提案
 

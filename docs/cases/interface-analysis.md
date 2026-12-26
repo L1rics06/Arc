@@ -68,7 +68,7 @@
 <a id="interfaces"></a>
 ## 接口数量怎样定
 
-RFC 003 的三个接口共 11 个方法。Data Core 已有日程、历史、投递三组共 10 个业务方法。两者分别描述交互协议与本地存储操作，这些数字无法直接说明覆盖度。
+首轮评议时，RFC 003 初稿的三个接口共 11 个方法，Data Core 已有日程、历史、投递三组共 10 个业务方法。[第二版接口草案](../rfcs/003-application.md#contracts)随后增加了宿主入口 `TriggerSink.onTrigger` 和运行时查询 `RuntimeCore.availability`。下表保留当时的分析。
 
 | 边界 | 优先保留 | 建议先验证的变化 |
 | --- | --- | --- |
