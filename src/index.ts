@@ -4,6 +4,7 @@ import { dlopen } from "bun:ffi";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { html } from "./panel";
+import { focusView, probeKey } from "./focus";
 import type { startRuntime } from "./runtime";
 
 const out = process.env.ARC_LAB_DIR;
@@ -21,9 +22,12 @@ let runtime: ReturnType<typeof startRuntime> | undefined;
 let panel: BrowserWindow | undefined;
 let draft = false;
 let wake = 0;
+let generation = 0;
+let sent = false;
+const testing = mode === "panel" || mode === "child";
 let exiting = false;
 let timer: ReturnType<typeof setTimeout>;
-const tray = mode === "child" ? undefined : new Tray({ title: "Arc Lab" });
+const tray = mode === "child" ? undefined : new Tray({ title: testing ? "Arc · 自动验证中" : "Arc Lab" });
 
 async function quit() {
   if (exiting) return;
@@ -35,18 +39,28 @@ async function quit() {
   finally { report("exit"); Utils.quit(); }
 }
 
+function focus(win: BrowserWindow) {
+  if (exiting || win !== panel || mode === "overlay") return;
+  if (!focusView(win.ptr)) report("focus-unavailable");
+  win.webview.executeJavascript(`window.activateField?.(${generation})`);
+}
+
 function show() {
+  if (exiting) return;
+  generation++;
+  sent = false;
   wake = performance.now();
   report(panel ? "hot" : "create");
   if (panel) {
+    if (panel.isMinimized()) panel.unminimize();
     panel.show();
-    panel.activate();
-    panel.webview.executeJavascript("window.probe()");
+    focus(panel);
     return;
   }
   const overlay = mode === "overlay";
   const win = panel = new BrowserWindow({
-    title: "Arc Lab", html: html(Boolean(out), draft), sandbox: true,
+    title: testing ? "Arc · 自动验证中，稍后自动关闭" : "Arc Lab",
+    html: html(testing, draft), sandbox: true,
     frame: { x: 160, y: 180, width: 480, height: 230 },
     transparent: overlay, passthrough: overlay,
   });
@@ -58,18 +72,22 @@ function show() {
   win.activate();
   const event = "host-message-" + win.webview.id;
   const input = ({ data }: {data: {detail: unknown}}) => {
-    if (panel !== win) return;
-    if (data.detail === "blurred" || data.detail === "focused" || data.detail === "dom-only")
-      return report(data.detail);
-    if (!["input", "restored"].includes(String(data.detail))) return;
+    if (!testing || exiting || panel !== win || typeof data.detail !== "string") return;
+    if (data.detail === "armed-" + generation && !sent) {
+      sent = probeKey(win.ptr);
+      report(sent ? "native-key" : "no-focus");
+      return;
+    }
+    if (!sent || !["input-" + generation, "restored-" + generation].includes(data.detail)) return;
+    sent = false;
     draft = true;
-    report("input", { ms: performance.now() - wake, restored: data.detail === "restored" });
+    report("input", { ms: performance.now() - wake, restored: data.detail.startsWith("restored-"), trusted: true });
   };
   events.on(event, input);
   const dom = "dom-ready-" + win.webview.id;
   const ready = () => {
     report("dom");
-    if (panel === win) win.activate();
+    focus(win);
   };
   events.once(dom, ready);
   events.once("close-" + win.id, () => {
@@ -89,6 +107,7 @@ async function main() {
   ]);
   tray?.on("tray-clicked", event => {
     const { action } = (event as {data: {action: string}}).data;
+    if (action === "open" || action === "quit") report("tray-" + action);
     if (action === "open") show();
     if (action === "quit") void quit();
   });

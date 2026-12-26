@@ -4,7 +4,7 @@
 
 用户已启动 Phase 0。Codex 负责集成和实测，两个 Claude Code 进程使用 glm-5.3-flash 分别提供了合成偏好存储和图片处理初稿。两者只收到独立的接口与合成任务描述。文中的 P01～P12 均指[验证计划](validation.md)，架构决定以[决策记录](decisions.md)为准。
 
-**结论**　保留 Cordis 与 TypeScript 继续验证。无窗口 Bun 方案在三轮短测中超过 30 MB，建议继续评估 Rust 深度待机。全局键能唤起面板，但 12 次均未确认键盘焦点。V02 和宿主选型仍开放，暂不进入 Phase 1。
+**首轮结论（历史）**　无窗口 Bun 方案在三轮短测中超过 30 MB。全局键能唤起面板，但首轮 12 次均未确认键盘焦点。后续修复与验收见文末。按 D11，V02 和宿主选型留待 Phase 5。
 
 ## 复现
 
@@ -62,6 +62,10 @@ powershell.exe -NoProfile -File scripts/modes.ps1
 
 短测原始文件保存在本机 `.lab/run-20261226-141441-344`，含 environment.json、每轮每模式的 processes.csv 与 events.jsonl、summary.json、images.json 和 modes.json。空 Bun 无事件日志。只用合成数据，目录由 Git 忽略，可在完成复核后清理。没有保存真实截图、用户输入或私人消息。
 
-## 下一步
+## P07 焦点修复与复测 · 2026-12-26
 
-先在可交互桌面区分宿主窗口激活、WebView2 控制器焦点和输入框焦点，补上真实键盘字符验收。对照长测检查后台稳态和唤起后回落，再决定是否值得增加 Rust 宿主。若出现重复提醒、迟到写入或资源未归还，先处理故障并重跑相关实验。
+[锁定版本的 Windows 宿主](https://github.com/blackboardsh/electrobun/blob/v1.18.1/package/src/native/win/nativeWrapper.cpp#L9287-L9319)激活顶层窗口，现场观测键盘焦点仍在顶层。修复在 DOM 就绪和热显时检查前台窗口与线程归属，临时连接同进程 UI 线程，将焦点交给 WebView2 容器，随后解除连接。新窗口重新查找句柄。
+
+执行 `bun run build`、`./scripts/unpack.ps1`、`./scripts/measure.ps1 -Modes panel,cold -Rounds 3 -HoldMs 900 -IntervalMs 250`、`bun scripts/report.ts .lab/run-20261226-154734-316 --verify`。开发期一次中间回归出现提前退出和额外开窗，保留失败记录于 `.lab/run-20261226-154556-147`。增加测试标识与托盘动作记录后，最终三轮发布包回归 **12/12 通过**。快捷键至输入回执耗时分别为首次 284 / 268 / 270 ms、热显 26 / 24 / 26 ms、重建 249 / 255 / 252 ms、Rust 冷唤起 446 / 443 / 461 ms。
+
+合成 F24 触发后，只向面板当前聚焦的原生子窗口投递测试按键。页面同时检查文档焦点、活动输入框、可信 keydown 与 input 事件和固定字符，热显与重建还检查合成草稿。无脚本直接插入成功字符。本次覆盖自动化输入路径，未人工测试物理键盘、中文输入法及跨屏切换。按 D11，Phase 0 功能门槛已满足。

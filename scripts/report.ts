@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { verifyWake } from "./wake";
 
 const folder = process.argv[2];
 if (!folder) throw Error("bun scripts/report.ts .lab/run-...");
 const config = JSON.parse(readFileSync(join(folder, "environment.json"), "utf8"));
 type Row = { time: number; elapsed: number; privateWS: number; totalWS: number; commit: number;
   handles: number; ticks: number; views: number; processes: number };
-type Mark = { time: number; event: string; key?: boolean; ms?: number; restored?: boolean };
+type Mark = { time: number; event: string; key?: boolean; ms?: number; restored?: boolean; trusted?: boolean };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 function summarize(rows: Row[]) {
   if (!rows.length) return null;
@@ -71,6 +72,7 @@ for (let round = 1; round <= config.rounds; round++) {
     }
     const count = (name: string) => events.filter(e => e.event === name).length;
     const result = {
+      wakeErrors: mode === "panel" || mode === "cold" ? verifyWake(mode, events) : [],
       round, mode, ...summarize(samples), reminders: count("reminder"),
       shortcuts: count("shortcut"), inputs, domOnly, errors: count("error"), exits: count("exit"),
       stages: stages.map((e,i) => ({ stage: e.event, ms: e.ms,
@@ -97,11 +99,7 @@ if (process.argv.includes("--verify")) {
     if (r.reminders !== (r.mode === "empty" ? 0 : 1)) issues.push(prefix + " 提醒计数异常");
     if (r.mode === "restore" && !r.stages.some(s => s.stage === "passed"))
       issues.push(prefix + " 装卸验证未完成");
-    if (r.mode === "panel" || r.mode === "cold") {
-      const expected = r.mode === "panel" ? 3 : 1;
-      if (r.shortcuts !== expected) issues.push(prefix + " 快捷键计数异常");
-      if (r.inputs.length !== expected) issues.push(prefix + " 未获得全部输入回执");
-    }
+    for (const message of r.wakeErrors) issues.push(prefix + " " + message);
   }
   if (issues.length) {
     console.error(issues.join("\n"));

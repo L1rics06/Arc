@@ -11,43 +11,40 @@ input:focus{outline:2px solid #93dfbe}p{color:#b0c4bf;font-size:12px}
 </style>
 <header><strong>Arc</strong><span>●　面板测试</span></header>
 <input autofocus placeholder="试试输入文字" aria-label="测试输入" autocomplete="off">
-<p>Ctrl + Alt + F9 唤起　·　仅测试焦点，关闭后清空输入</p>
+<p>${probe ? "正在验证键盘焦点，请勿操作。测试结束后自动关闭。" : "Ctrl + Alt + F9 唤起　·　仅测试焦点，关闭后清空输入"}</p>
 <script>
 const field = document.querySelector("input");
 if (${restored}) field.value = "x";
-window.probe = () => {
-  field.blur(); window.focus(); field.focus();
+let active;
+window.activateField = generation => {
+  field.focus();
   if (!${probe}) return;
-  function send(value) {
-    window.__electrobunEventBridge.postMessage(JSON.stringify({
-      id:"webviewEvent", type:"message",
-      payload:{id:window.__electrobunWebviewId,eventName:"host-message",detail:JSON.stringify(value)}
-    }));
-  }
-  if (!document.hasFocus() && document.activeElement === field) {
-    const old = field.value;
-    field.setSelectionRange(old.length, old.length);
-    document.execCommand("insertText", false, "x");
-    if (field.value === old+"x") send("dom-only");
-    field.value = old;
-  }
-  send(document.hasFocus() ? "focused" : "blurred");
+  active?.abort();
+  active = new AbortController();
+  const {signal} = active;
+  const send = name => window.__electrobunEventBridge.postMessage(JSON.stringify({
+    id:"webviewEvent", type:"message",
+    payload:{id:window.__electrobunWebviewId,eventName:"host-message",detail:JSON.stringify(name+"-"+generation)}
+  }));
+  const focused = () => document.hasFocus() && document.activeElement === field;
   const before = field.value;
-  let attempts = 0;
-  function check() {
-    if (document.hasFocus() && document.activeElement === field) {
-      field.setSelectionRange(before.length,before.length);
-      document.execCommand("insertText",false,"x");
-      if (field.value === before+"x") {
-        send(before === "x" ? "restored" : "input");
-        field.value = "x";
-        return;
-      }
+  field.setSelectionRange(before.length, before.length);
+  let pressed = false;
+  field.addEventListener("keydown", e => {
+    pressed = e.isTrusted && e.code === "KeyX" && focused();
+  }, {signal});
+  field.addEventListener("input", e => {
+    if (pressed && e.isTrusted && focused() && field.value === before+"x") {
+      send(before === "x" ? "restored" : "input");
+      field.value = "x";
+      active.abort();
     }
-    if (++attempts < 120) requestAnimationFrame(check);
-  }
-  check();
+  }, {signal});
+  if (focused()) send("armed");
+  else window.addEventListener("focus", () => {
+    field.focus();
+    if (focused()) send("armed");
+  }, {once:true,signal});
 };
-window.addEventListener("load",window.probe);
 </script></html>`;
 }
