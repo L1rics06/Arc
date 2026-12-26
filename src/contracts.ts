@@ -13,14 +13,17 @@ export interface Request {
   readonly intent: string;
 }
 
+/** 计划固定能力版本和路由代次，供运行时核对用户确认时看到的选择。 */
 export interface Plan extends Request {
   readonly capability: string;
   readonly version: number;
+  // 每次换版都递增，包括切回先前的版本。
   readonly epoch: number;
 }
 
 export interface Meeting {
   readonly id: string;
+  // 同一会议的来源修订号，独立于插件版本。
   readonly revision: number;
   readonly title: string;
   readonly startsAt: string;
@@ -29,7 +32,7 @@ export interface Meeting {
 export type Proposal = Pick<Meeting, "title" | "startsAt">;
 export type Handler = (meeting: Meeting) => Proposal | Promise<Proposal>;
 
-// 受信插件的唯一入口。授权、存储、Cordis Context 和其他任务均由宿主持有。
+/** 插件只能登记当前任务的处理器和清理动作，授权与存储由宿主持有。 */
 export interface Scope {
   readonly signal: AbortSignal;
   onMeeting(handler: Handler): void;

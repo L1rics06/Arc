@@ -1,6 +1,6 @@
 import type { Plugin } from "../contracts";
 
-// 只整理已经结构化的合成会议，日期解析和真实日程提交不在此能力中。
-export const activate: Plugin = scope => {
+/** 整理合成会议标题两端的空白，保留原始时间。 */
+export const activate: Plugin = (scope) => {
   scope.onMeeting(({ title, startsAt }) => ({ title: title.trim(), startsAt }));
 };

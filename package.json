@@ -4,7 +4,8 @@
   "type": "module",
   "packageManager": "bun@1.3.14",
   "scripts": {
-    "check": "tsc --noEmit",
+    "format": "biome check --write",
+    "check": "biome check && tsc --noEmit",
     "test": "bun test ./tests",
     "demo": "bun src/demo.ts",
     "build": "bun build src/demo.ts --target=bun --outfile=.lab/demo.js && electrobun build --env=stable"
@@ -14,9 +15,12 @@
     "electrobun": "1.18.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/bun": "1.3.14",
     "@types/three": "0.165.0",
     "typescript": "5.9.3"
   },
-  "trustedDependencies": ["electrobun"]
+  "trustedDependencies": [
+    "electrobun"
+  ]
 }
