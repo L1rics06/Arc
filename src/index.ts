@@ -98,21 +98,39 @@ function show() {
   });
 }
 
+const bundle = resolve("../Resources/app/probe");
+let demoRunning = false;
+
+async function demonstrate() {
+  if (demoRunning || exiting || mode !== "manual") return;
+  demoRunning = true;
+  try {
+    const core: typeof import("./phase1") = await import(pathToFileURL(resolve(bundle, "phase1.js")).href);
+    const lines = await core.demonstrate();
+    if (!exiting) await Utils.showMessageBox({
+      title: "Arc · 合成会议演示", message: lines.join("\n"), buttons: ["关闭"],
+    });
+  } catch {
+    if (!exiting) await Utils.showMessageBox({ type: "error", message: "合成演示未完成，未创建日程。" });
+  } finally { demoRunning = false; }
+}
+
 async function main() {
   if (tray && (!tray.ptr || !GlobalShortcut.register(key, () => { report("shortcut"); show(); })))
     throw Error("tray or shortcut");
   tray?.setMenu([
     { type: "normal", label: "打开 Arc", action: "open" },
+    ...(mode === "manual" ? [{ type: "normal" as const, label: "演示会议草稿（合成）", action: "demo" }] : []),
     { type: "normal", label: "退出实验", action: "quit" },
   ]);
   tray?.on("tray-clicked", event => {
     const { action } = (event as {data: {action: string}}).data;
     if (action === "open" || action === "quit") report("tray-" + action);
     if (action === "open") show();
+    if (action === "demo") void demonstrate();
     if (action === "quit") void quit();
   });
-  const bundle = resolve("../Resources/app/probe");
-  if (mode !== "tray") {
+  if (mode !== "tray" && mode !== "manual") {
     const mod: typeof import("./runtime") = await import(pathToFileURL(resolve(bundle, "runtime.js")).href);
     const db = out ? resolve(out, "../synthetic.sqlite") : ":memory:";
     runtime = mod.startRuntime(db);

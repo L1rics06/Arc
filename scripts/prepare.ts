@@ -1,5 +1,5 @@
 const result = await Bun.build({
-  entrypoints: ["src/runtime.ts"], target: "bun", outdir: ".lab/bundle",
+  entrypoints: ["src/runtime.ts", "src/phase1.ts"], target: "bun", outdir: ".lab/bundle",
 });
 if (!result.success) throw new AggregateError(result.logs);
 const list = Array.from({ length: 100 }, (_, i) => ({
