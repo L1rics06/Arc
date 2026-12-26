@@ -8,6 +8,7 @@
     "check": "biome check && tsc --noEmit",
     "test": "bun test ./tests",
     "demo": "bun src/demo.ts",
+    "demo:data": "bun src/demo-data.ts",
     "build": "bun build src/demo.ts --target=bun --outfile=.lab/demo.js && electrobun build --env=stable"
   },
   "dependencies": {

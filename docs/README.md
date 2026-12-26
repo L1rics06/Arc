@@ -7,6 +7,8 @@
 | 我想了解 | 入口 |
 | --- | --- |
 | 现在能跑什么 | [会议演示和任务接口](phase1.md) · [Windows 面板](desktop.md#run) |
+| 如何评价 Arc 的行为 | [12 个使用场景](cases/interface-review.md) · [离线填写页（下载后用浏览器打开）](../output/arc-scenarios.html) |
+| 日程改期后怎样恢复提醒 | [Data Core 首版与验证步骤](data-core.md) |
 | 谁能启动和停止任务 | [运行时](runtime.md) · [能力选择](capabilities.md) · [权限边界](trust.md) |
 | Arc 会记住什么 | [共享记忆](memory.md) · [整理与反思](evolution.md#review) · [如何评估改进](evaluation.md) |
 | 用户怎么纠正 Arc | [澄清与纠错](cases/clarification.md) · [项目偏好](cases/project-preference.md) · [QQ 提醒](cases/qq-reminder.md) |

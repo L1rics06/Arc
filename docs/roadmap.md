@@ -2,7 +2,7 @@
 
 # Arc 的开发路线
 
-**当前评审[应用层和双核心接口](rfcs/003-application.md)，Phase 2 尚未启动。** 桌面面板已经能输入，运行时也能受控地执行任务。下一步把这两条路径接起来，让用户第一次能在面板里交代一件事并看到结果。
+**[Data Core 首版](data-core.md)已完成本地日程验证，Phase 2 尚未启动。** 先收集[使用场景评价](cases/interface-review.md)，再逐项对照[接口草案](rfcs/003-application.md)和现有实现，决定哪些接口需要调整。
 
 ## Phase 2 交付提案
 
