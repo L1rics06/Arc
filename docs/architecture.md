@@ -67,3 +67,5 @@ sequenceDiagram
 ## 待评审的接口
 
 [应用层与双核心接口（RFC 003）](rfcs/003-application.md)描述下一步的模块边界、授权流程和依赖方向。当前仍是演示入口直接调用运行时，由运行时调用规划器。新接口尚未实现，Phase 2 未启动。
+
+[首轮场景评议](cases/interface-analysis.md)把这套接口与现有 Data Core 一起核对。主动互动的触发入口和能力可用时段查询仍是提案。
