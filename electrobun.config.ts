@@ -1,10 +1,10 @@
 import type { ElectrobunConfig } from "electrobun";
 
 export default {
-  app: { name: "ArcLab", identifier: "local.arc.phase0", version: "0.0.1" },
+  app: { name: "Arc", identifier: "local.arc.desktop", version: "0.0.1" },
   build: {
     bun: { entrypoint: "src/desktop/index.ts" },
-    copy: { ".lab/desktop": "probe" },
+    copy: { ".lab/demo.js": "demo.js" },
     win: { defaultRenderer: "native", bundleCEF: false, bundleWGPU: false },
   },
   runtime: { exitOnLastWindowClosed: false },

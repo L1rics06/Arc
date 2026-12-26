@@ -1,5 +1,5 @@
 {
-  "name": "arc-phase0",
+  "name": "arc",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.3.14",
@@ -7,7 +7,7 @@
     "check": "tsc --noEmit",
     "test": "bun test ./tests",
     "demo": "bun src/demo.ts",
-    "build": "bun scripts/prepare.ts && electrobun build --env=stable"
+    "build": "bun build src/demo.ts --target=bun --outfile=.lab/demo.js && electrobun build --env=stable"
   },
   "dependencies": {
     "cordis": "4.0.0-rc.16",

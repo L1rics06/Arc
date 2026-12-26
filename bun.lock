@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "arc-phase0",
+      "name": "arc",
       "dependencies": {
         "cordis": "4.0.0-rc.16",
         "electrobun": "1.18.1",

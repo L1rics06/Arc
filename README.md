@@ -20,5 +20,6 @@ bun run demo
 [规划器](src/agent.ts)根据请求选择能力。[运行时](src/runtime/index.ts)检查授权，按需加载[插件](src/plugins/)，并在结果写入前复查任务是否仍有效。插件停止后，草稿留在当前会话。
 
 - **想看代码**　从[程序结构与调用路径](docs/architecture.md)开始。
+- **想评审设计**　查看[应用层与双核心接口提案](docs/rfcs/003-application.md)。
 - **想试桌面版**　查看 [Windows 启动步骤](docs/desktop.md#run)。
 - **想了解接下来做什么**　查看[开发路线](docs/roadmap.md)或[文档目录](docs/README.md)。

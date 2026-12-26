@@ -41,19 +41,10 @@ bun run test --dots
 bun run demo
 bun run build
 ./scripts/unpack.ps1
-./.lab/release/ArcLab/bin/bun.exe .lab/release/ArcLab/Resources/app/probe/demo.js
-./.lab/release/ArcLab/bin/bun.exe test ./tests --dots
+./.lab/release/Arc/bin/bun.exe .lab/release/Arc/Resources/app/demo.js
+./.lab/release/Arc/bin/bun.exe test ./tests --dots
 ```
 
-开发 Bun 1.3.14 与发布包 Bun 1.3.13 分别通过 32 个测试。类型检查、Windows 稳定构建、源码和包内演示均通过。[基础测试](../tests/core.test.ts)和[切换与生命周期测试](../tests/versions.test.ts)各 11 个，覆盖切换竞争、回切授权、迟到结果、半初始化、异常回收和关闭。另有 3 个[提案 P11 的合成走查](../tests/reflection.test.ts)，没有接入产品，其他 7 个为原有回归。
+移除 Phase 0 专用代码后，开发 Bun 1.3.14 与发布包 Bun 1.3.13 分别通过 25 个测试。类型检查、Windows 稳定构建、源码和包内演示均通过。[基础测试](../tests/core.test.ts)和[切换与生命周期测试](../tests/versions.test.ts)各 11 个，另有 3 个[提案 P11 的合成走查](../tests/reflection.test.ts)。原先针对技术实验的 7 个测试随专用实现移除。
 
-目录调整后复测了空进程、保存与恢复、面板和冷启动。首次唤起、隐藏后重开、销毁后重建和冷启动均收到真实按键回执。以下为当次命令，复跑时将报告目录替换为脚本输出的新目录。
-
-```powershell
-./scripts/measure.ps1 -Modes empty,save,restore,panel,cold -Rounds 1 -Seconds 2 -Warmup 1 -HoldMs 1100 -IntervalMs 250
-bun scripts/report.ts .lab/run-20261226-164010-083 --verify
-```
-
-冷启动对照需要先按 [Phase 0 记录](phase0.md)编译 Rust 实验。未人工点击托盘菜单，未接入真实聊天、日历或用户授权交互。任务恢复仅限本次会话重新规划。
-
-Phase 2 优先从快捷面板复用这条路径，展示授权范围、执行结果和停止原因，再接入模型与工具。性能预算按 D11 留到 Phase 5。
+未接入真实聊天、日历或用户授权交互。任务恢复仅限本次会话重新规划。[应用层和双核心接口](rfcs/003-application.md)待评审。

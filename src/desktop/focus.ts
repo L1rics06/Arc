@@ -10,8 +10,6 @@ const user = dlopen("user32.dll", {
   AttachThreadInput: { args: ["u32","u32","i32"], returns: "i32" },
   SetFocus: { args: ["ptr"], returns: "ptr" },
   IsChild: { args: ["ptr","ptr"], returns: "i32" },
-  GetGUIThreadInfo: { args: ["u32","ptr"], returns: "i32" },
-  PostMessageW: { args: ["ptr","u32","u64","i64"], returns: "i32" },
 }).symbols;
 const kernel = dlopen("kernel32.dll", {
   GetCurrentThreadId: { args: [], returns: "u32" },
@@ -43,17 +41,4 @@ export function focusView(root: Pointer) {
     if (worker !== gui) user.AttachThreadInput(worker, gui, 0);
   }
   return true;
-}
-
-// 仅供 P07。只向前台面板当前聚焦的子窗口投递 X，不向系统输入队列发送文本。
-export function probeKey(root: Pointer) {
-  const info = Buffer.alloc(72); // GUITHREADINFO x64
-  info.writeUInt32LE(info.length);
-  if (!user.GetGUIThreadInfo(0, ptr(info))) return false;
-  const target = Number(info.readBigUInt64LE(16)) as Pointer;
-  if (!target || !ownerThread(root) || user.GetForegroundWindow() !== root ||
-      !user.IsChild(root, target)) return false;
-  const down = user.PostMessageW(target, 0x100, 0x58, 0x002d0001);
-  const up = user.PostMessageW(target, 0x101, 0x58, 0xc02d0001);
-  return Boolean(down && up);
 }

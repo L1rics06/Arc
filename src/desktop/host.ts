@@ -1,4 +1,4 @@
-// 限定 1.18.1 的实验适配层。聚合入口会连带初始化两个 3D 库。
+// 仅导入 Electrobun 1.18.1 的桌面接口，避免初始化未使用的 3D 库。
 export { BrowserWindow } from "../../node_modules/electrobun/dist/api/bun/core/BrowserWindow";
 export { Tray } from "../../node_modules/electrobun/dist/api/bun/core/Tray";
 export * as Utils from "../../node_modules/electrobun/dist/api/bun/core/Utils";

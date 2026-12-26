@@ -15,11 +15,10 @@ src/
 ├── agent.ts         Agent Core，当前按结构化意图匹配能力
 ├── runtime/         Runtime Core，负责授权核验、任务和资源
 ├── plugins/         内置会议插件 v1 和 v2
-├── desktop/         Windows 托盘、快捷键、窗口和焦点
-└── experiments/     Phase 0 对照实验，含合成偏好存储
+└── desktop/         Windows 托盘、快捷键、窗口和焦点
 ```
 
-仓库根目录还有 [tests](../tests/) 用于回归，[scripts](../scripts/) 用于打包和验证，[native](../native/) 用于 Rust 待机实验。正常运行会议演示不需要编译 Rust。
+仓库根目录还有 [tests](../tests/) 用于回归，[scripts](../scripts/) 用于解包。
 
 ## 一条会议请求怎样变成草稿
 
@@ -58,12 +57,7 @@ sequenceDiagram
 | 调整能力选择 | [agent.ts](../src/agent.ts)、[contracts.ts](../src/contracts.ts) | 规划器只读清单，不加载插件，也不能签发凭据 |
 | 新增内置能力 | [插件](../src/plugins/)和[受信注册表](../src/runtime/builtins.ts) | 插件依赖公开契约。现有事件仅支持会议，增加其他业务时要先定义输入、输出和权限 |
 | 调整取消、恢复或换版 | [任务](../src/runtime/tasks.ts)、[生命周期](../src/runtime/lifecycle.ts)、[版本](../src/runtime/versions.ts) | 任务按实例代次隔离，候选先[预检](../src/runtime/preflight.ts)。用[并发测试](../tests/versions.test.ts)验证迟到回调 |
-| 复测早期技术选型 | [experiments](../src/experiments/) | 实验用的 SQLite 和 Cordis 示例独立于正式任务，不能当作长期记忆实现 |
 
-## 接下来怎样接入聊天
+## 待评审的接口
 
-**Phase 2 建议先做一条从面板到工具的完整路径。** 在桌面与双核心之间加入应用层，负责一次对话的输入、待确认计划、取消信号和结果。用户关闭面板后重新打开，应用层按任务标识恢复展示。模型适配器负责把文本转换成回答或结构化工具请求。涉及执行时，仍走现有的授权和运行时接口。
-
-之后需要跨会话保留的偏好与承诺，交给独立的[记忆服务](memory.md)或日程服务。插件只获得当次任务所需的片段。反思沿用同一个 Arc 的身份，按[提案 P11](evolution.md#review)读取获准证据，候选改动经过[独立验收](rfcs/001-evolution.md)后才能采用。
-
-这些是后续设计，当前没有创建空模块。出现独立发布、平台依赖或进程隔离需求时，再评估拆包或拆进程。进程内插件接口只适用于受信代码，详情见[权限边界](trust.md)。
+[应用层与双核心接口（RFC 003）](rfcs/003-application.md)描述下一步的模块边界、授权流程和依赖方向。当前仍是演示入口直接调用运行时，由运行时调用规划器。新接口尚未实现，Phase 2 未启动。

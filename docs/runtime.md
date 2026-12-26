@@ -4,9 +4,7 @@
 
 > D03 已确认。装卸与资源归属的基本方向获认可。新增[记忆联动方案](rfcs/002-scopes.md#memory)仍待评审和验证。
 
-[首轮实验](phase0.md)验证了受信插件的注入、失败清理、卸载与合成记忆恢复。当前接口未提供任意代码隔离。
-
-[Phase 1 实现](phase1.md)在独立的业务运行时中接入清单发现、按需装卸、授权、任务状态和草稿版本检查。内置会议能力可在同一会话切版，现有任务固定原版本，新任务使用预检通过的入口。清理失败会隔离该版本，停止同版实例。原有 Phase 0 代码仅作为复测对照。
+[Phase 1 实现](phase1.md)在独立的业务运行时中接入清单发现、按需装卸、授权、任务状态和草稿版本检查。内置会议能力可在同一会话切版，现有任务固定原版本，新任务使用预检通过的入口。清理失败会隔离该版本，停止同版实例。
 
 ## 两层职责
 
@@ -48,4 +46,4 @@ Cordis 是业务插件的运行时。原生宿主只理解快捷键、窗口、�
 
 用户应能看到“当前为什么有这个能力在运行、属于哪个任务、它能读写什么、怎样停止、停止后还会留下什么”。每次自动加载都要能追溯到明确触发源。
 
-本节的外部技术线索包括 [Cordis 源码](https://github.com/cordiverse/cordis)、[版本变化](https://github.com/cordiverse/cordis/releases)和 [Bun 兼容性列表](https://bun.sh/docs/runtime/nodejs-compat)。它们供版本选择时复核，实际组合以[发布态验证](validation.md)为准。
+本节的外部技术线索包括 [Cordis 源码](https://github.com/cordiverse/cordis)、[版本变化](https://github.com/cordiverse/cordis/releases)和 [Bun 兼容性列表](https://bun.sh/docs/runtime/nodejs-compat)。它们供版本选择时复核，实际组合以[发布包回归](phase1.md)为准。
