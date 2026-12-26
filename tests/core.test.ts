@@ -34,7 +34,7 @@ test("仅选唯一意图，清单拒绝动态入口、重复与未知权限", ()
   expect(() => plan(request, [])).toThrow("unknown");
   expect(() => plan(request, [item, { ...item, id: "second" }])).toThrow("ambiguous");
   expect(() => plan({...request, project: "../demo"}, catalog)).toThrow("invalid");
-  expect(Object.keys(task).sort()).toEqual(["capability","intent","project","taskId","version"]);
+  expect(Object.keys(task).sort()).toEqual(["capability","epoch","intent","project","taskId","version"]);
 });
 
 test("未授权、越权、撤回、过期、项目或版本不匹配均不加载插件", async () => {
@@ -135,14 +135,15 @@ test("新版本先完成，旧回调和冲突重放都不覆盖新值", async ()
 });
 
 test("半初始化故障清理订阅，后续可重新挂载", async () => {
-  let attempts=0, cleared=0;
+  let attempts=0, cleared=0, aborted=false;
   const {host,grant} = harness(async () => scope => {
-    scope.onDispose(() => { cleared++; });
+    scope.onDispose(() => { cleared++; aborted = scope.signal.aborted; });
     scope.onMeeting(input => input);
     if (!attempts++) throw Error("private sample");
   });
   await expect(host.start(task,grant())).rejects.toThrow("activation failed");
   expect(cleared).toBe(1);
+  expect(aborted).toBe(true);
   await host.publish("demo", meeting);
   expect(host.drafts("demo")).toBeEmpty();
   await host.start(task,grant());
@@ -153,6 +154,7 @@ test("半初始化故障清理订阅，后续可重新挂载", async () => {
 
 test("清理失败隔离能力，禁止重新激活", async () => {
   const {host,grant} = harness(async () => scope => {
+    scope.onMeeting(input => input);
     scope.onDispose(() => { throw Error("cleanup failed"); });
   });
   const run = await host.start(task,grant());
@@ -165,6 +167,7 @@ test("清理超时明确标为残留，拒绝新实例", async () => {
   const {issue, consume} = createAuthority();
   const gate = Promise.withResolvers<void>();
   const registry: Loaders = new Map([["meeting.draft@1", async () => scope => {
+    scope.onMeeting(input => input);
     scope.onDispose(() => gate.promise);
   }]]);
   const host = createRuntime(consume, registry, 50);

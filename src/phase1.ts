@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { plan } from "./core/agent";
 import { createAuthority } from "./core/authority";
-import { catalog } from "./core/builtins";
+import type { Plan } from "./core/contracts";
 import { createRuntime } from "./core/runtime";
 
 // 演示宿主只为固定合成数据授权。真实授权交互留给后续入口。
@@ -9,9 +8,9 @@ export async function demonstrate() {
   const authority = createAuthority();
   const runtime = createRuntime(authority.consume);
   const project = "fixture";
-  const task = plan({ taskId: "example", project, intent: "watch-meetings" }, catalog);
-  const meeting = { id: "sync", revision: 1, title: "项目例会", startsAt: "2026-12-27T15:30:00+08:00" };
-  const approve = () => authority.issue(task, {
+  const task = runtime.plan({ taskId: "example", project, intent: "watch-meetings" });
+  const meeting = { id: "sync", revision: 1, title: "项目   例会", startsAt: "2026-12-27T15:30:00+08:00" };
+  const approve = (plan: Plan) => authority.issue(plan, {
     permissions: ["meeting.read", "draft.propose"],
     signal: new AbortController().signal, expiresAt: Date.now() + 60000,
   });
@@ -19,24 +18,37 @@ export async function demonstrate() {
   try {
     await assert.rejects(runtime.start(task, {}), /denied/);
     lines.push("未授权的启动请求已拒绝。");
-    const first = await runtime.start(task, approve());
+    const first = await runtime.start(task, approve(task));
+    await runtime.switchVersion(task.capability, 2);
+    assert.equal(runtime.inspect(first.generation)?.plan.version, 1);
+    lines.push("v2 已通过合成预检。当前任务继续使用 v1，新任务使用 v2。");
     await runtime.publish(project, meeting);
     const draft = runtime.drafts(project)[0]!;
     assert.equal(draft.startsAt, meeting.startsAt);
+    assert.equal(draft.title, meeting.title);
     lines.push(`获得本次授权，生成草稿「${draft.title}」 ${draft.startsAt}。`);
     assert.equal(await first.cancel(), "released");
+    assert.equal(runtime.inspect(first.generation)?.reason, "cancelled");
     const update = { ...meeting, revision: 2, startsAt: "2026-12-27T16:00:00+08:00" };
     await runtime.publish(project, update);
     assert.equal(runtime.drafts(project)[0], draft);
     lines.push("已停止监听。此时收到的改期消息没有改变原草稿。");
-    const second = await runtime.start(task, approve());
+    const resumed = runtime.replan(first.generation);
+    assert.equal(resumed.version, 2);
+    const second = await runtime.start(resumed, approve(resumed));
     await runtime.publish(project, update);
     await runtime.publish(project, update);
     assert.equal(await second.cancel(), "released");
     assert.equal(runtime.drafts(project).length, 1);
     assert.equal(runtime.history().filter(e => e.action === "proposed").length, 2);
     assert.equal(runtime.drafts(project)[0]!.startsAt, update.startsAt);
-    lines.push(`重新授权后回放改期，草稿更新至 ${update.startsAt}。重复消息已去重。`);
+    assert.equal(runtime.drafts(project)[0]!.title, "项目 例会");
+    lines.push(`重新授权后，v2 合并标题中的连续空格，草稿「项目 例会」更新至 ${update.startsAt}。重复消息已去重。`);
+    await runtime.switchVersion(task.capability, 1);
+    assert.equal(runtime.plan(task).version, 1);
+    assert.equal(runtime.drafts(project)[0]!.revision, 2);
+    lines.push("已切回 v1，现有草稿不变。");
+    assert.equal(await runtime.close(), "released");
     lines.push("演示结束，插件已卸载。仅使用合成数据，未创建日程。");
     return lines;
   } finally { await runtime.close(); }

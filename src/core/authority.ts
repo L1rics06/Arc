@@ -8,7 +8,7 @@ export interface Approval {
 
 export function samePlan(a: Plan, b: Plan) {
   return a.taskId === b.taskId && a.project === b.project && a.intent === b.intent &&
-    a.capability === b.capability && a.version === b.version;
+    a.capability === b.capability && a.version === b.version && a.epoch === b.epoch;
 }
 
 // 受信入口生成一次性凭据。运行时只拿 consume，插件没有签发接口。

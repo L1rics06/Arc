@@ -16,6 +16,7 @@ export interface Request {
 export interface Plan extends Request {
   readonly capability: string;
   readonly version: number;
+  readonly epoch: number;
 }
 
 export interface Meeting {
