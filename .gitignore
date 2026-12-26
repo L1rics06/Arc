@@ -1,0 +1,7 @@
+node_modules/
+build/
+artifacts/
+.lab/
+native/target/
+*.sqlite*
+.env*
