@@ -1,4 +1,4 @@
-import { isId, type Manifest, type Permission } from "./contracts";
+import { isId, type Manifest, type Permission } from "../contracts";
 
 const allowed = new Set<string>(["meeting.read", "draft.propose"]);
 

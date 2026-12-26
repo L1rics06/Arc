@@ -1,4 +1,4 @@
-import type { Loaders } from "./contracts";
+import type { Loaders } from "../contracts";
 import { discover } from "./manifest";
 
 export const catalog = discover(JSON.stringify([{

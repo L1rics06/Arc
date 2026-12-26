@@ -95,7 +95,7 @@ foreach ($round in 1..$Rounds) {
     $info.WorkingDirectory = $bin
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
-    if ($empty) { $info.ArgumentList.Add("$root/src/empty.ts") }
+    if ($empty) { $info.ArgumentList.Add("$root/src/experiments/empty.ts") }
     $info.Environment["ARC_LAB_DIR"] = $dir
     $info.Environment["ARC_LAB_MODE"] = $mode
     $info.Environment["ARC_LAB_HOLD"] = "$HoldMs"

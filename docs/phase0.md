@@ -25,7 +25,7 @@ bun run build
 ./.lab/release/ArcLab/bin/bun.exe test ./tests
 ./scripts/measure.ps1 -Modes empty,tray,cordis,native,save,restore,panel,cold,overlay -Warmup 3 -Seconds 10 -Rounds 3 -HoldMs 1200 -IntervalMs 250
 bun scripts/report.ts .lab/run-20261226-141441-344 --verify
-./.lab/release/ArcLab/bin/bun.exe src/images.ts
+./.lab/release/ArcLab/bin/bun.exe src/experiments/images.ts
 powershell.exe -NoProfile -File scripts/modes.ps1
 ```
 
@@ -44,9 +44,9 @@ powershell.exe -NoProfile -File scripts/modes.ps1
 | P03 加 Cordis 和 SQLite | 171.58 / 177.28 / 172.43 | 163.63～169.07 | 171.58～177.28 | 177.28 | 161.51～162.09 | 210.99～211.93 / 432.06～433.59 |
 | P10 Rust 待机 | 1.08 / 1.05 / 1.05 | 1.00～1.03 | 1.05～1.08 | 1.08 | 1.05～1.08 | 9.64～10.33 / 1.52～1.56 |
 
-总工作集可能重复计共享页。归一化 CPU 用进程 CPU 时间增量除以墙钟时间和逻辑核数，各待机短窗约 0～0.04%，计时精度有限。未测系统共享进程、独立 GPU 内存、能耗、空闲唤醒及系统定时器总数。短窗内已出现明显回落，不能外推长时 P95。首次聚合导入会连带打包 three 和 Babylon，改用[锁版适配层](../src/host.ts)后入口由 11.30 MB 降至约 187 KB。升级需重新检查内部路径。仅空 Bun 已超出初筛线，不能把全部开销归到 Cordis。
+总工作集可能重复计共享页。归一化 CPU 用进程 CPU 时间增量除以墙钟时间和逻辑核数，各待机短窗约 0～0.04%，计时精度有限。未测系统共享进程、独立 GPU 内存、能耗、空闲唤醒及系统定时器总数。短窗内已出现明显回落，不能外推长时 P95。首次聚合导入会连带打包 three 和 Babylon，改用[锁版适配层](../src/desktop/host.ts)后入口由 11.30 MB 降至约 187 KB。升级需重新检查内部路径。仅空 Bun 已超出初筛线，不能把全部开销归到 Cordis。
 
-**长测**　本机已用 `./scripts/idle.ps1` 启动独立副本。四组依次预热 120 秒、采样 600 秒，1 秒间隔，重复三轮，预计约 144 分钟。结果待复核。长测在 2026-12-26 14:19 启动，正常运行预计在 16:44 左右完成。运行期间桌面组和 Rust 组会注册 Ctrl + Alt + F9，避免同时开启手动实验。原始目录为 `.lab/run-20261226-141939-733`，日志为 `.lab/idle.log` 与 `.lab/idle.err`。如需提前结束，在该次目录新建空文件 `STOP`，采样脚本会停止并清理本轮进程树。中断的数据不用于验收。
+**长测未通过**　`./scripts/idle.ps1` 在独立副本中按每轮预热 120 秒、采样 600 秒、间隔 1 秒运行。第三轮 Rust 组仅记录 185 个采样点，事件中只有就绪和退出，缺少合成提醒。`--verify` 返回失败。退出原因未确认，该轮不能用于待机验收。原始目录为 `.lab/run-20261226-141939-733`，日志为 `.lab/idle.log` 与 `.lab/idle.err`。按 D11 留到 Phase 5 复测。
 
 ## 运行时、面板和故障
 

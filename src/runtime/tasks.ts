@@ -1,4 +1,4 @@
-import type { Permission, Plan } from "./contracts";
+import type { Permission, Plan } from "../contracts";
 
 export type Reason = "cancelled" | "revoked" | "expired" | "stopped" | "failed" | "timeout" | "isolated";
 export type Cleanup = "released" | "quarantined";

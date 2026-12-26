@@ -1,10 +1,10 @@
 import { test, expect, afterEach } from "bun:test";
-import { plan } from "../src/core/agent";
-import { createAuthority } from "../src/core/authority";
-import { catalog, loaders } from "../src/core/builtins";
-import { discover } from "../src/core/manifest";
-import type { Loaders, Plugin } from "../src/core/contracts";
-import { createRuntime } from "../src/core/runtime";
+import { plan } from "../src/agent";
+import { createAuthority } from "../src/runtime/authority";
+import { catalog, loaders } from "../src/runtime/builtins";
+import { discover } from "../src/runtime/manifest";
+import type { Loaders, Plugin } from "../src/contracts";
+import { createRuntime } from "../src/runtime";
 
 const request = { taskId: "watch", project: "demo", intent: "watch-meetings" };
 const task = plan(request, catalog);

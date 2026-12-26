@@ -1,8 +1,8 @@
 import { test, expect, afterEach } from "bun:test";
-import { createAuthority } from "../src/core/authority";
-import { loaders } from "../src/core/builtins";
-import type { Plan, Plugin, Scope } from "../src/core/contracts";
-import { createRuntime } from "../src/core/runtime";
+import { createAuthority } from "../src/runtime/authority";
+import { loaders } from "../src/runtime/builtins";
+import type { Plan, Plugin, Scope } from "../src/contracts";
+import { createRuntime } from "../src/runtime";
 
 const capability = "meeting.draft";
 const project = "demo";

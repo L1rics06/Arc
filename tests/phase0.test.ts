@@ -2,8 +2,8 @@ import { test, expect } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { discover, startRuntime } from "../src/runtime";
-import { Preferences } from "../src/memory";
+import { discover, startRuntime } from "../src/experiments/phase0";
+import { Preferences } from "../src/experiments/memory";
 
 test("清单拒绝重复和未知入口", () => {
   const item = { id: "sample-1", version: 1, entry: "probe" };

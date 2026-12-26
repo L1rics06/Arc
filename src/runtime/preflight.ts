@@ -1,4 +1,4 @@
-import type { Plugin } from "./contracts";
+import type { Plugin } from "../contracts";
 import { snapshot } from "./drafts";
 import { bounded, propose, registration, Timeout } from "./lifecycle";
 

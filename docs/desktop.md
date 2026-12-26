@@ -4,9 +4,25 @@
 
 > 已确认 TS 为主、少量 Rust、Cordis、可替换桌宠和低占用目标。下述宿主组合未定版。此前已删除原型的数字不适用。
 
+<a id="run"></a>
+## 在 Windows 上试用
+
+在 Windows x64 上使用 PowerShell 7 和 Bun 1.3.14，从仓库根目录运行。首次构建需要下载 Electrobun 发布资源。
+
+```powershell
+bun install --frozen-lockfile
+bun run build
+./scripts/unpack.ps1
+Start-Process -FilePath ./.lab/release/ArcLab/bin/launcher.exe -WorkingDirectory ./.lab/release/ArcLab/bin -WindowStyle Hidden
+```
+
+按 **Ctrl + Alt + F9** 打开面板，直接输入即可。托盘菜单里可以单独运行“演示会议草稿（合成）”。选择“退出实验”关闭程序并释放快捷键。手动试用和待机测量会争用同一个快捷键，请分开运行。
+
+## 当前宿主
+
 [Phase 0 实验](phase0.md)显示，剥离聚合入口的图形库后仍有较高基础开销。按 D11，Rust 待机仅保留实验候选，Phase 5 再决定常驻方案。
 
-Windows 面板在第一次 DOM 就绪和隐藏后重开时，向当前前台窗口内的 WebView2 容器交付焦点。适配针对 Electrobun 1.18.1 与 Windows x64，见[平台实现](../src/focus.ts)。更换宿主或 WebView2 版本后需要重新验证原生子窗口层级。不会向其他前台应用发送文本。
+Windows 面板在第一次 DOM 就绪和隐藏后重开时，向当前前台窗口内的 WebView2 容器交付焦点。适配针对 Electrobun 1.18.1 与 Windows x64，见[平台实现](../src/desktop/focus.ts)。更换宿主或 WebView2 版本后需要重新验证原生子窗口层级。不会向其他前台应用发送文本。
 
 ## 选择顺序
 

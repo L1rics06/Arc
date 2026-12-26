@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { html } from "./panel";
 import { focusView, probeKey } from "./focus";
-import type { startRuntime } from "./runtime";
+import type { startRuntime } from "../experiments/phase0";
 
 const out = process.env.ARC_LAB_DIR;
 const mode = out ? process.env.ARC_LAB_MODE : "manual";
@@ -105,7 +105,7 @@ async function demonstrate() {
   if (demoRunning || exiting || mode !== "manual") return;
   demoRunning = true;
   try {
-    const core: typeof import("./phase1") = await import(pathToFileURL(resolve(bundle, "phase1.js")).href);
+    const core: typeof import("../demo") = await import(pathToFileURL(resolve(bundle, "demo.js")).href);
     const lines = await core.demonstrate();
     if (!exiting) await Utils.showMessageBox({
       title: "Arc · 合成会议演示", message: lines.join("\n"), buttons: ["关闭"],
@@ -131,7 +131,7 @@ async function main() {
     if (action === "quit") void quit();
   });
   if (mode !== "tray" && mode !== "manual") {
-    const mod: typeof import("./runtime") = await import(pathToFileURL(resolve(bundle, "runtime.js")).href);
+    const mod: typeof import("../experiments/phase0") = await import(pathToFileURL(resolve(bundle, "phase0.js")).href);
     const db = out ? resolve(out, "../synthetic.sqlite") : ":memory:";
     runtime = mod.startRuntime(db);
     if (mode === "save" || mode === "restore") await runtime.verify(mode);

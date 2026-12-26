@@ -1,4 +1,4 @@
-import type { Handler, Meeting, Plugin, Scope } from "./contracts";
+import type { Handler, Meeting, Plugin, Scope } from "../contracts";
 import { snapshot } from "./drafts";
 
 export class Timeout extends Error {}

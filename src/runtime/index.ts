@@ -1,7 +1,8 @@
 import { Context, type Fiber } from "cordis";
+import { plan as selectCapability } from "../agent";
 import { samePlan, type createAuthority } from "./authority";
 import { loaders } from "./builtins";
-import { isId, type Loaders, type Meeting, type Plan } from "./contracts";
+import { isId, type Loaders, type Meeting, type Plan, type Request } from "../contracts";
 import { Drafts, snapshot } from "./drafts";
 import { bounded, propose, registration, Timeout } from "./lifecycle";
 import { Tasks, type Cleanup, type Reason } from "./tasks";
@@ -33,9 +34,13 @@ export function createRuntime(consume: Consume, sources: Loaders = loaders, drai
   });
   let closing: Promise<Cleanup> | undefined;
 
+  function plan(request: Request) {
+    return selectCapability(request, versions.catalog());
+  }
+
   async function start(request: Plan, ticket: object) {
     if (closing) throw Error("closed");
-    const task = versions.plan(request);
+    const task = plan(request);
     const manifest = versions.manifest(task.capability);
     const key = keyOf(manifest);
     const load = versions.load(key);
@@ -181,7 +186,7 @@ export function createRuntime(consume: Consume, sources: Loaders = loaders, drai
     const entry = tasks.inspect(generation);
     if (closing || !entry || entry.status !== "finished" || entry.cleanup !== "released")
       throw Error("unavailable");
-    return versions.plan(entry.plan);
+    return plan(entry.plan);
   }
 
   function close() {
@@ -194,7 +199,7 @@ export function createRuntime(consume: Consume, sources: Loaders = loaders, drai
   }
 
   return {
-    plan: versions.plan, start, cancel, replan, publish, close,
+    plan, start, cancel, replan, publish, close,
     switchVersion: (id: string, version: number) => closing
       ? Promise.reject(Error("closed")) : versions.switchVersion(id, version),
     versions: versions.list, changes: versions.changes,

@@ -6,7 +6,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "bun test ./tests",
-    "demo": "bun src/phase1.ts",
+    "demo": "bun src/demo.ts",
     "build": "bun scripts/prepare.ts && electrobun build --env=stable"
   },
   "dependencies": {

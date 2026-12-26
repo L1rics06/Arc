@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { createAuthority } from "./core/authority";
-import type { Plan } from "./core/contracts";
-import { createRuntime } from "./core/runtime";
+import { createAuthority } from "./runtime/authority";
+import type { Plan } from "./contracts";
+import { createRuntime } from "./runtime";
 
 // 演示宿主只为固定合成数据授权。真实授权交互留给后续入口。
 export async function demonstrate() {

@@ -1,6 +1,5 @@
-import { plan } from "./agent";
 import { catalog, releases } from "./builtins";
-import type { Loaders, Manifest, Request } from "./contracts";
+import type { Loaders, Manifest } from "../contracts";
 import { preflight, UnsafeCleanup } from "./preflight";
 
 export function keyOf(m: Manifest) { return m.id + "@" + m.version; }
@@ -67,7 +66,7 @@ export function createVersions(sources: Loaders, ms: number, onIsolation: (key: 
   }
 
   return {
-    plan: (request: Request) => plan(request, [...active.values()]),
+    catalog: () => [...active.values()],
     manifest: (id: string) => active.get(id)!,
     load: (key: string) => registry.get(key),
     isolated: (key: string) => quarantined.has(key),

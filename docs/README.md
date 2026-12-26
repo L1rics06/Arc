@@ -1,0 +1,17 @@
+[Arc 首页](../README.md) / 文档
+
+# Arc 文档
+
+第一次了解 Arc，可以先看[产品场景](product.md)。准备改代码，先看[程序结构](architecture.md)，再对照[开发路线](roadmap.md)。
+
+| 我想了解 | 入口 |
+| --- | --- |
+| 现在能跑什么 | [会议演示和任务接口](phase1.md) · [Windows 面板](desktop.md#run) |
+| 谁能启动和停止任务 | [运行时](runtime.md) · [能力选择](capabilities.md) · [权限边界](trust.md) |
+| Arc 会记住什么 | [共享记忆](memory.md) · [整理与反思](evolution.md#review) · [如何评估改进](evaluation.md) |
+| 用户怎么纠正 Arc | [澄清与纠错](cases/clarification.md) · [项目偏好](cases/project-preference.md) · [QQ 提醒](cases/qq-reminder.md) |
+| 哪些设计已经决定 | [决策记录](decisions.md) · [自进化草案](rfcs/001-evolution.md) · [插件作用域草案](rfcs/002-scopes.md) |
+| 如何复现实验 | [Phase 0 计划](validation.md) · [Windows 实测](phase0.md) |
+| 如何参与开发 | [协作指南](../AGENTS.md) · [文档维护](contributing.md) |
+
+**阅读提示**　决策记录用 D 标记已确认事项、P 标记提案、V 标记待验证问题。Phase 0 的 P01～P12 是实验编号。场景和草案描述产品目标，实际功能以运行记录为准。

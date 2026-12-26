@@ -1,4 +1,4 @@
-import { isId, type Meeting, type Proposal } from "./contracts";
+import { isId, type Meeting, type Proposal } from "../contracts";
 
 export type Draft = Readonly<Meeting & { project: string }>;
 

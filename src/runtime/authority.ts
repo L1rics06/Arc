@@ -1,4 +1,4 @@
-import type { Manifest, Permission, Plan } from "./contracts";
+import type { Manifest, Permission, Plan } from "../contracts";
 
 export interface Approval {
   readonly permissions: readonly Permission[];
