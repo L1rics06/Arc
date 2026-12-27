@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { connect } from "../src/providers/model";
+import { createSession } from "../src/chat/session";
+import { configuredModel, connect, deepseek } from "../src/providers/model";
 import { streamEvents } from "../src/providers/sse";
 import { decodeEvent, requestBody } from "../src/providers/wire";
 
@@ -111,4 +112,112 @@ test("通过本地 HTTP 返回流式文字，重定向和截断流均拒绝", as
   } finally {
     await server.stop(true);
   }
+});
+
+test("DeepSeek 预设固定目标，独立地址、缺失密钥和错误型号都不能串用凭据", () => {
+  const key = "synthetic";
+  expect(configuredModel({ DEEPSEEK_API_KEY: key })?.target).toBe(
+    "deepseek-flash · https://api.deepseek.com",
+  );
+  expect(configuredModel({}, () => key)?.target).toBe("deepseek-flash · https://api.deepseek.com");
+  expect(configuredModel({ ARC_PROVIDER: "deepseek" })).toBeUndefined();
+  expect(
+    configuredModel({ ARC_PROVIDER: "deepseek", DEEPSEEK_API_KEY: key, ARC_MODEL: "unknown" }),
+  ).toBeUndefined();
+  expect(
+    configuredModel({
+      ARC_PROVIDER: "deepseek",
+      DEEPSEEK_API_KEY: key,
+      ARC_ENDPOINT: "https://other.invalid",
+    }),
+  ).toBeUndefined();
+  expect(
+    configuredModel({
+      DEEPSEEK_API_KEY: key,
+      ARC_ENDPOINT: "https://other.invalid",
+      ARC_MODEL: "other",
+    }),
+  ).toBeUndefined();
+});
+
+test("DeepSeek 只在确认后发送截图，流中只展示回答，追问不带原图", async () => {
+  const image = "data:image/png;base64,ZmFrZQ==";
+  const calls: object[] = [];
+  const model = deepseek("synthetic", "deepseek-flash", async (url, init) => {
+    expect(url.href).toBe("https://api.deepseek.com/chat/completions");
+    expect(init.redirect).toBe("error");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer synthetic");
+    calls.push(JSON.parse(String(init.body)));
+    const events = [
+      '{"choices":[{"delta":{"reasoning_content":"hidden"}}]}',
+      '{"choices":[{"delta":{"content":"合成"}}]}',
+      '{"choices":[{"delta":{"content":"回答"},"finish_reason":"stop"}]}',
+      "[DONE]",
+    ];
+    return new Response(events.map((data) => "data: " + data + "\n\n").join(""));
+  });
+  const session = createSession(model);
+  session.attach(image);
+  const first = session.submit("图里有什么？")!;
+  expect(calls).toHaveLength(0);
+  expect(JSON.stringify(session.snapshot())).not.toContain("synthetic");
+
+  await session.decide(first, true);
+  expect(calls[0]).toMatchObject({
+    model: "deepseek-flash",
+    stream: true,
+    thinking: { type: "disabled" },
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "图里有什么？" },
+          { type: "image_url", image_url: { url: image } },
+        ],
+      },
+    ],
+  });
+  expect(session.snapshot().history.at(-1)?.text).toBe("合成回答");
+
+  await session.decide(session.submit("然后呢？")!, true);
+  expect(calls[1]).toMatchObject({
+    messages: [
+      { role: "user", content: "图里有什么？" },
+      { role: "assistant", content: "合成回答" },
+      { role: "user", content: "然后呢？" },
+    ],
+  });
+  expect(session.useModel(deepseek("fixture", "deepseek-v4-pro"))).toBe(false);
+});
+
+test("DeepSeek 切换使旧预览失效，纯文字型号阻止图片，错误不泄漏响应体", async () => {
+  let calls = 0;
+  const pro = deepseek("fixture", "deepseek-v4-pro", async () => {
+    calls++;
+    return new Response("sensitive", { status: 401 });
+  });
+  const session = createSession(
+    deepseek("old", "deepseek-flash", async () => {
+      throw new Error("不应发送");
+    }),
+  );
+  const old = session.submit("草稿")!;
+  expect(session.useModel(pro)).toBe(true);
+  await session.decide(old, true);
+  expect(session.snapshot().preview).toBeUndefined();
+  expect(session.snapshot().draft).toBe("草稿");
+
+  session.attach("data:image/png;base64,ZmFrZQ==");
+  expect(session.submit("图片")).toBeUndefined();
+  expect(session.snapshot().status).toContain("只接收文字");
+  expect(calls).toBe(0);
+
+  session.attach();
+  await session.decide(session.submit("文字")!, true);
+  expect(calls).toBe(1);
+  expect(session.snapshot().status).toContain("密钥无效");
+  expect(session.snapshot().status).not.toContain("sensitive");
+  expect(() => decodeEvent("deepseek", '{"choices":[{"finish_reason":"length"}]}')).toThrow(
+    "未完整回答",
+  );
 });

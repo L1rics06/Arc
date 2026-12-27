@@ -1,4 +1,4 @@
-import type { ChatMessage, Protocol } from "../chat/contracts";
+import { ChatError, type ChatMessage, type Protocol } from "../chat/contracts";
 
 // 事件解码结果：text 为增量文本，done 表示真正结束，二者皆无则返回空对象
 type Event = { text?: string; done?: boolean };
@@ -65,6 +65,8 @@ export function requestBody(
     model,
     max_tokens: 2048,
     stream: true,
+    // 桌面短问默认直接回答，避免推理阶段耗尽本轮输出预算。
+    ...(protocol === "deepseek" ? { thinking: { type: "disabled" } } : {}),
     messages: messages.map((m) => ({ role: m.role, content: toContent(m) })),
   };
 }
@@ -77,7 +79,7 @@ export function decodeEvent(protocol: Protocol, data: string): Event {
     return {};
   }
   // OpenAI 的结束哨兵是字面量 [DONE]，必须先于 JSON 解析处理
-  if (protocol === "openai" && payload === "[DONE]") {
+  if (protocol !== "messages" && payload === "[DONE]") {
     return { done: true };
   }
   const obj = parseSse(payload);
@@ -106,7 +108,11 @@ export function decodeEvent(protocol: Protocol, data: string): Event {
   }
   // choices 可能缺失或为空数组，越界与形状不符统一回落成 undefined
   const choices = Array.isArray(obj.choices) ? (obj.choices as unknown[]) : [];
-  const delta = asObject(asObject(choices[0])?.delta);
+  const choice = asObject(choices[0]);
+  if (protocol === "deepseek" && choice?.finish_reason && choice.finish_reason !== "stop") {
+    throw new ChatError("DeepSeek 未完整回答，本轮未加入历史。");
+  }
+  const delta = asObject(choice?.delta);
   // reasoning_content 等推理字段不在 content 里，天然被忽略
   const text = delta === undefined ? undefined : strField(delta, "content");
   return text !== undefined && text.length > 0 ? { text } : {};

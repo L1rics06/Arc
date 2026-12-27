@@ -4,8 +4,9 @@ import { pathToFileURL } from "node:url";
 import { ChatError } from "../chat/contracts";
 import { createSession } from "../chat/session";
 import { screenshot } from "../plugins/screenshot";
-import { configuredModel } from "../providers/model";
+import { configuredModel, deepseek } from "../providers/model";
 import { capture } from "./capture";
+import { configureDeepSeek, savedDeepSeekKey } from "./credentials";
 import { createDock } from "./dock";
 import { focusView } from "./focus";
 import { windowFonts } from "./fonts";
@@ -17,7 +18,14 @@ import { createTools } from "./tools";
 
 const key = "Control+Alt+F9";
 const tray = new Tray({ title: "Arc" });
-const session = createSession(configuredModel());
+let waitingForKey = false;
+const session = createSession(
+  configuredModel(process.env, () => {
+    const saved = savedDeepSeekKey();
+    waitingForKey = !saved;
+    return saved;
+  }),
+);
 
 let panel: BrowserWindow | undefined;
 let selection: AbortController | undefined;
@@ -273,6 +281,16 @@ function show(nearCursor = false) {
     return;
   }
 
+  // 用户可在面板外完成首次设置。只在会话为空时发现新凭据，已有对话保留原服务。
+  const view = session.snapshot();
+  if (waitingForKey && !view.history.length && !view.running && !view.draft && !view.preview) {
+    const saved = savedDeepSeekKey();
+    const next = saved && configuredModel(process.env, () => saved);
+    if (next && session.useModel(next)) {
+      waitingForKey = false;
+    }
+  }
+
   const token = crypto.randomUUID().replaceAll("-", "");
   const initial = layout();
   const win = new BrowserWindow({
@@ -389,11 +407,50 @@ async function demonstrate() {
   }
 }
 
+/** 只由本机托盘发起，拒绝在已有对话和请求上悄悄替换发送目标。 */
+async function setupDeepSeek() {
+  const view = session.snapshot();
+  if (view.history.length || view.running || view.preview || selection) {
+    await Utils.showMessageBox({
+      title: "Arc · 设置 DeepSeek",
+      message: "请先结束当前请求或预览。有历史记录时，请点加号开始新对话后再切换模型。",
+    });
+    return;
+  }
+
+  try {
+    if (configureDeepSeek()) {
+      const model = deepseek(savedDeepSeekKey() ?? "");
+      if (session.useModel(model)) {
+        waitingForKey = false;
+        show(false);
+      }
+    }
+  } catch {
+    await Utils.showMessageBox({
+      type: "error",
+      title: "Arc · 设置 DeepSeek",
+      message: "未能配置 DeepSeek，请检查密钥格式和 Windows 凭据管理器。",
+    });
+  }
+}
+
 /** 快捷工具可独立启停。禁用后不再出现对应按钮。 */
 function menu() {
+  if (exiting) {
+    return;
+  }
   const installed = tools.list().some((t) => t.id === snip.id);
+  const quiet = dock?.isQuiet();
   tray.setMenu([
     { type: "normal", label: "展开 Arc", action: "open" },
+    { type: "normal", label: "设置 DeepSeek…", action: "deepseek" },
+    {
+      type: "normal",
+      label: quiet ? "结束安静时段" : "预览主动搭话气泡",
+      action: quiet ? "resume" : "bubble",
+      enabled: quiet || !!dock?.canPreview(),
+    },
     { type: "normal", label: dockEnabled ? "隐藏右下角胶囊" : "显示右下角胶囊", action: "dock" },
     { type: "normal", label: installed ? "停用截图插件" : "启用截图插件", action: "capture" },
     { type: "normal", label: "演示会议草稿（合成）", action: "demo" },
@@ -404,12 +461,21 @@ function menu() {
 if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
   void quit();
 } else {
-  dock = createDock(session, () => show(false));
+  dock = createDock(session, () => show(false), menu);
   tools.enable(snip);
   menu();
   tray.on("tray-clicked", (event) => {
     const { action } = (event as { data: { action: string } }).data;
     switch (action) {
+      case "bubble":
+        dock?.preview();
+        break;
+      case "resume":
+        dock?.resume();
+        break;
+      case "deepseek":
+        void setupDeepSeek();
+        break;
       case "open":
         show(false);
         break;

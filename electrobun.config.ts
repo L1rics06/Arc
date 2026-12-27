@@ -7,6 +7,7 @@ export default {
     copy: {
       ".lab/demo.js": "demo.js",
       ".lab/panel.js": "panel.js",
+      ".lab/dock.js": "dock.js",
       "node_modules/@fontsource-variable/noto-sans-sc/index.css": "fonts/index.css",
       "node_modules/@fontsource-variable/noto-sans-sc/LICENSE": "fonts/LICENSE",
       "node_modules/@fontsource-variable/noto-sans-sc/files": "fonts/files",

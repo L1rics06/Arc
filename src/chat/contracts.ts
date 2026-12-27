@@ -1,4 +1,4 @@
-export type Protocol = "messages" | "openai";
+export type Protocol = "messages" | "openai" | "deepseek";
 
 export interface ChatMessage {
   readonly role: "user" | "assistant";
@@ -9,6 +9,7 @@ export interface ChatMessage {
 /** 调用方只看见发送目的地，凭据由宿主适配器持有。 */
 export interface Model {
   readonly target: string;
+  readonly textOnly?: boolean;
   generate(messages: readonly ChatMessage[], signal: AbortSignal): AsyncIterable<string>;
 }
 

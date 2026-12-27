@@ -9,7 +9,7 @@
     "test": "bun test ./tests",
     "demo": "bun src/demo.ts",
     "demo:data": "bun src/demo-data.ts",
-    "build:panel": "bun build src/desktop/client.ts --target=browser --outfile=.lab/panel.js",
+    "build:panel": "bun build src/desktop/client.ts --target=browser --outfile=.lab/panel.js && bun build src/desktop/dock-client.ts --target=browser --outfile=.lab/dock.js",
     "build": "bun run build:panel && bun build src/demo.ts --target=bun --outfile=.lab/demo.js && electrobun build --env=stable"
   },
   "dependencies": {

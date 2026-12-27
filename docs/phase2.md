@@ -20,9 +20,19 @@
 
 ## 模型接入
 
-本机已授权复用 Claude Code 用户设置里的 GLM Flash。未设置独立变量时，[适配器](../src/providers/model.ts)读取用户目录下的 `.claude/settings.json`，使用其 `env` 中配套的服务地址、认证令牌与 Haiku 对应的 GLM Flash 型号。只读取该配置，不修改 Claude Code。窗口拿不到令牌。未找到匹配配置时允许编辑草稿，发送时提示配置。
+主面板和快捷框只显示模型名。确认页保留模型名、服务地址和本次发送内容。窗口脚本拿不到密钥。
 
-也可在启动前单独配置以下环境变量。任何一项已设置都会切换到独立配置，避免将旧凭据发给另一服务。修改后需退出并重启 Arc。
+### DeepSeek
+
+打开托盘的「设置 DeepSeek…」，在 Windows 密码栏输入 API Key。确定后使用 `deepseek-flash`，密钥写入当前用户本机的 Windows 凭据管理器，条目名为 `Arc/DeepSeek`。取消不修改凭据。已有对话时请先结束请求，确认无需保留后再点加号开始新对话。需要移除时先退出 Arc，再从 Windows 凭据管理器删除这条普通凭据。服务端密钥可在 [DeepSeek 控制台](https://platform.deepseek.com/api_keys)撤销。
+
+也可设置 `DEEPSEEK_API_KEY` 后启动。需要指定型号时设置 `ARC_PROVIDER=deepseek` 和 `ARC_MODEL`。默认使用支持[图像输入](https://api-docs.deepseek.com/guides/vision/)的 `deepseek-flash`。可选 `deepseek-v4-pro`，Arc 对该型号只启用文字。适配器固定使用[官方对话接口](https://api-docs.deepseek.com/zh-cn/)，以非思考模式接收流式回答。缺少密钥、配置冲突或型号错误时不会借用其他供应商的凭据。
+
+### 配置优先级
+
+启动时优先采用显式 `ARC_*` 模型配置，其次是 `DEEPSEEK_API_KEY`、本机保存的 DeepSeek 凭据，最后是已授权的 GLM Flash。[适配器](../src/providers/model.ts)只读取用户目录下的 `.claude/settings.json` 中配套的服务地址、认证令牌与 Haiku 对应的 GLM Flash 型号，不修改 Claude Code。
+
+自定义服务可在启动前单独配置以下环境变量。不要与 DeepSeek 预设混用。修改环境变量后需退出并重启 Arc。
 
 | 变量 | 用途 |
 | --- | --- |
@@ -45,5 +55,11 @@
 本机 Windows 显示缩放为 125%，文字大小为 105%。修改前窗口为 96 DPI，WebView2 像素比约 1.05。启用按显示器感知后，窗口为 120 DPI，像素比为 1.3125。发布包加载了本地 Noto Sans SC，浏览器字形检查覆盖中文提示、目标模型、键帽与截图按钮。
 
 复跑上述格式、检查、测试、构建与解包命令，再执行 `./.lab/release/Arc/bin/bun.exe test ./tests --dots`。两个 Bun 版本各通过 56 项。实机检查快捷键聚焦、胶囊展开、草稿续接和确认框退回，采样原生窗口的可见区域。浏览器另测了减少动态效果。实机结果仅代表本机，尚未验证不同 DPI 的实体显示器间切换。
+
+### DeepSeek 与主动搭话预览
+
+开发版与发布版的 Bun 各通过 59 项测试。合成响应验证了凭据来源隔离、图片请求、仅显示正式回答、追问不重传截图、异常结束和密钥错误。另用临时测试条目检查 Windows 凭据读写和清理。本机实网请求官方模型列表返回 HTTP 200，确认可用 `deepseek-flash`。发布包重开后标题只显示型号，输入框获得焦点。实际计费问答与识图仍待验证。
+
+Playwright 检查了两个入口的模型名、确认页地址和减少动态效果。Windows 发布包副本用合成事件触发气泡，检查了原生裁剪、安静后收起。预览不依赖模型或屏幕内容。
 
 **下一步**　将会议演示中的单次操作、预览确认和取消接到应用层。模型文本目前无法直接执行工具。

@@ -85,7 +85,11 @@ export function createSession(model: Model | undefined, now = Date.now) {
     }
     edit(text);
     if (!model) {
-      publish("请配置 Claude Code 的 GLM Flash 或 ARC_*，然后重启 Arc。");
+      publish("模型尚未就绪，请检查 DeepSeek、GLM 或独立配置。");
+      return;
+    }
+    if (state.image && model.textOnly) {
+      publish("当前模型只接收文字，请移除选区或使用 deepseek-flash。");
       return;
     }
     if (state.image && imageExpires <= now()) {
@@ -214,6 +218,17 @@ export function createSession(model: Model | undefined, now = Date.now) {
 
   return {
     observe,
+    /** 切换服务不能沿用旧预览，也不能默认把另一服务的历史带往新地址。 */
+    useModel(next: Model) {
+      if (state.running || state.history.length) {
+        return false;
+      }
+      state.preview = undefined;
+      model = next;
+      state.target = next.target;
+      publish("");
+      return true;
+    },
     edit,
     attach,
     submit,

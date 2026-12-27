@@ -1,5 +1,6 @@
 import type { SessionView } from "../chat/contracts";
 import type { ToolView } from "../contracts";
+import { send } from "./bridge";
 import { createMotion, type Surface } from "./motion";
 
 declare global {
@@ -21,27 +22,11 @@ const background = element("background") as HTMLInputElement;
 const include = element("include") as HTMLInputElement;
 const dialog = element("confirm") as HTMLDialogElement;
 const thread = element("thread");
-const token = (document.currentScript as HTMLScriptElement).nonce;
 let image: string | undefined;
 let sequence = -1;
 let pending: number | undefined;
 let running: number | undefined;
 let wasRunning = false;
-
-/** 保持 WebView 沙箱，只向当前窗口的事件通道提交面板操作。 */
-function send(action: string, value?: unknown) {
-  window.__electrobunEventBridge.postMessage(
-    JSON.stringify({
-      id: "webviewEvent",
-      type: "message",
-      payload: {
-        id: window.__electrobunWebviewId,
-        eventName: "host-message",
-        detail: JSON.stringify({ token, action, value }),
-      },
-    }),
-  );
-}
 
 function setImage(id: string, data?: string) {
   const img = element(id) as HTMLImageElement;
@@ -109,8 +94,8 @@ window.arcUpdate = (view, imageChanged) => {
   for (const button of element("tools").querySelectorAll("button")) {
     button.disabled = busy;
   }
-  element("target").title = view.target;
-  showTarget();
+  // 只有发送确认需要展示完整目的地，常驻标题和悬停提示不带服务地址。
+  element("target").textContent = view.target.split(" · ", 1)[0]!;
   element("status").textContent = view.status;
 
   if (imageChanged) {
@@ -166,13 +151,6 @@ window.arcTools = (tools) => {
   }
 };
 
-function showTarget() {
-  const target = element("target");
-  target.textContent = document.body.classList.contains("quick")
-    ? target.title.split(" · ")[0]!
-    : target.title;
-}
-
 const motion = createMotion(send);
 window.arcHide = motion.hide;
 window.arcReady = () => {
@@ -183,7 +161,6 @@ window.arcReady = () => {
 /** 两个入口共用一个输入框。切换时沿用已有草稿和选区。 */
 window.arcMode = (surface, reset) => {
   document.body.classList.toggle("quick", surface.quick);
-  showTarget();
   motion.show(surface, reset);
   if (!dialog.open) {
     input.focus();

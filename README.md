@@ -4,9 +4,11 @@ Arc 是一个开发中的桌面陪伴助手。设想你上网时遇到一张看�
 
 **Phase 2 已开始。** 点击右下角胶囊展开 Arc，或按 **Ctrl + Alt + F9** 在鼠标旁提问。输入文字或点「截图」框选画面，按 Enter 核对内容，确认后查看回答。两个入口共用同一段对话。详见 [Windows 启动步骤](docs/desktop.md#run)和[模型配置与验收](docs/phase2.md)。
 
+托盘里选择「设置 DeepSeek…」可配置 deepseek-flash。右键点击右下角胶囊，可以预览 Arc 主动搭话的样子。示例只在本机显示，不启动观察或自动搭话。
+
 当前会话只保留在进程内，最多带入最近八轮文字，截图只用于本轮。桌宠、主动观察、长期记忆和实际工具执行还没有接入面板。
 
-![Arc 右下角胶囊、鼠标旁快捷框和展开面板的合成问答示例](output/Arc-phase2.png)
+![Arc 胶囊、快捷框、主动搭话气泡和主面板的合成示例](output/Arc-phase2.png)
 
 **参与讨论**　阅读[陪伴场景与首轮接口评议](docs/cases/interface-analysis.md)，或从 [12 个使用场景](docs/cases/interface-review.md)里挑几条独立评价。
 
