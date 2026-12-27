@@ -53,6 +53,7 @@ export function panelActions(
     value: unknown,
   ) => void,
   loadGlyphs?: (text: string) => void,
+  settings?: (command: unknown) => void,
 ) {
   return (payload: unknown) => {
     if (!payload || typeof payload !== "object") {
@@ -101,10 +102,8 @@ export function panelActions(
           session.cancel(value);
         }
         break;
-      case "background":
-        if (typeof value === "boolean") {
-          session.setBackground(value);
-        }
+      case "settings":
+        settings?.(value);
         break;
       case "expand":
       case "drag":

@@ -4,7 +4,6 @@ import { pathToFileURL } from "node:url";
 import { ChatError } from "../chat/contracts";
 import { createSession } from "../chat/session";
 import { screenshot } from "../plugins/screenshot";
-import { configuredModel, deepseek } from "../providers/model";
 import { capture } from "./capture";
 import { configureDeepSeek, savedDeepSeekKey } from "./credentials";
 import { createDock } from "./dock";
@@ -14,19 +13,29 @@ import { BrowserWindow, events, GlobalShortcut, Screen, Tray, Utils } from "./ho
 import { aroundPill, contour, fitQuick, type Point, place } from "./layout";
 import { displayAt, windowDrag } from "./move";
 import { asciiScript, panelActions, panelHtml, panelLabels, renderer } from "./panel";
+import {
+  type ModelId,
+  modelCatalog,
+  modelOptions,
+  preferenceStore,
+  type SettingsView,
+  switches,
+} from "./settings";
 import { roundWindow } from "./shape";
 import { createTools } from "./tools";
 
 const key = "Control+Alt+F9";
 const tray = new Tray({ title: "Arc" });
-let waitingForKey = false;
-const session = createSession(
-  configuredModel(process.env, () => {
-    const saved = savedDeepSeekKey();
-    waitingForKey = !saved;
-    return saved;
-  }),
-);
+const store = preferenceStore();
+const preferences = store.read();
+let savedKey = process.env.DEEPSEEK_API_KEY === undefined ? savedDeepSeekKey() : undefined;
+let catalog = modelCatalog(process.env, savedKey, preferences.model);
+let selected = catalog.initial;
+const session = createSession(selected && catalog.models.get(selected));
+session.setBackground(preferences.switches.background ?? true);
+let openSettings = false;
+let settingsNotice = "";
+let settingsFonts: ReturnType<typeof windowFonts> | undefined;
 
 let panel: BrowserWindow | undefined;
 let selection: AbortController | undefined;
@@ -34,7 +43,7 @@ let demoRunning = false;
 let exiting = false;
 
 let dock: ReturnType<typeof createDock> | undefined;
-let dockEnabled = true;
+let dockEnabled = preferences.switches.dock ?? true;
 let quick = false;
 let reading = false;
 let ready = false;
@@ -48,11 +57,129 @@ const snip = screenshot(capture);
 const tools = createTools((list) => {
   if (panel && ready && !exiting) {
     panel.webview.executeJavascript("window.arcTools(" + asciiScript(JSON.stringify(list)) + ")");
+    syncSettings();
   }
   if (!exiting) {
     menu();
   }
 });
+
+// 宿主把开关绑定到实际功能。新增能力沿用相同的设置页、存储和命令校验。
+const options = switches([
+  {
+    id: "background",
+    group: "general",
+    icon: "background",
+    label: "关窗后继续回答",
+    hint: "收起面板后继续生成，完成时胶囊会提示。",
+    read: () => session.snapshot().background,
+    apply: session.setBackground,
+  },
+  {
+    id: "dock",
+    group: "general",
+    icon: "dock",
+    label: "显示桌面胶囊",
+    hint: "关闭后仍可用快捷键或托盘打开 Arc。",
+    read: () => dockEnabled,
+    apply(enabled) {
+      dockEnabled = enabled;
+      dock?.show(enabled && (!surface || quick) && !selection);
+      menu();
+    },
+  },
+  {
+    id: snip.id,
+    group: "capabilities",
+    icon: "crop",
+    label: "截图与标注",
+    hint: "手动框选并标注画面，仅作为本轮附件。",
+    read: () => tools.enabled(snip.id),
+    async apply(enabled) {
+      if (enabled) {
+        tools.enable(snip);
+      } else {
+        await tools.disable(snip.id);
+      }
+    },
+  },
+]);
+
+/** 只发送脱敏视图。插件卸载后保留开关，方便用户随时恢复。 */
+function syncSettings(open = false) {
+  if (!panel || !ready || exiting) {
+    return;
+  }
+  const view: SettingsView = {
+    switches: options.list(),
+    models: modelOptions(catalog.models, selected),
+    managedKey: process.env.DEEPSEEK_API_KEY !== undefined,
+    notice: settingsNotice,
+  };
+  settingsFonts?.(
+    JSON.stringify(view) +
+      "切换到将清空当前对话未发送的草稿和附件会保留回答结束或停止后可以切换请选择已配置的模型或先配置选择后立即生效密钥由本机管理需开始新对话旧记录不会发给新模型",
+  );
+  panel.webview.executeJavascript(
+    "window.arcSettings(" + asciiScript(JSON.stringify(view)) + "," + open + ")",
+  );
+}
+
+function saveSettings() {
+  settingsNotice = store.save(preferences.model, options.list())
+    ? ""
+    : "暂时无法保存，更改仅在本次运行有效。";
+  syncSettings();
+}
+
+/** 设置页与托盘共用同一入口。切换前复核会话版本，避免迟到的回调清空新一轮问答。 */
+async function updateSettings(command: unknown) {
+  if (!command || typeof command !== "object" || exiting) {
+    return;
+  }
+  const { kind, id, enabled, sequence, clear } = command as Record<string, unknown>;
+  if (kind === "open") {
+    if (selection || session.snapshot().preview) {
+      return;
+    }
+    if (panel && ready && surface && !quick && !closing) {
+      syncSettings(true);
+    } else {
+      openSettings = true;
+      show(false);
+    }
+    return;
+  }
+  if (kind === "toggle") {
+    if (await options.change(id, enabled)) {
+      saveSettings();
+    }
+    return;
+  }
+  if (kind === "key") {
+    await setupDeepSeek();
+    return;
+  }
+  if (kind === "model" && typeof id === "string" && id !== selected) {
+    const target = catalog.models.get(id as ModelId);
+    const view = session.snapshot();
+    if (
+      !target ||
+      selection ||
+      view.running ||
+      view.preview ||
+      sequence !== view.sequence ||
+      !session.useModel(target, clear === true)
+    ) {
+      settingsNotice = "会话状态已改变，请重新选择模型。";
+      syncSettings();
+      return;
+    }
+    selected = id as ModelId;
+    preferences.model = selected;
+    saveSettings();
+  }
+}
 
 /** 退出时先取消截图与模型请求，等待工具回收完毕。 */
 async function quit() {
@@ -271,6 +398,10 @@ function navigate(win: BrowserWindow, action: string, value: unknown) {
   } else if (action === "settled" && value === revision && surface && !closing) {
     clearTimeout(settle);
     clip(win, surface, targetHeight);
+    if (openSettings && !quick) {
+      openSettings = false;
+      syncSettings(true);
+    }
   } else if (action === "collapse" && value === revision && closing) {
     // Windows 宿主销毁原生容器与异步移除 WebView 存在竞态。收起只隐藏同一个编辑器，退出时释放。
     win.hide();
@@ -292,12 +423,17 @@ function show(nearCursor = false) {
   }
 
   quick = nearCursor;
+  if (quick) {
+    openSettings = false;
+  }
   reading = false;
   cursor = quick ? Screen.getCursorScreenPoint() : undefined;
   // 用户可在面板外完成首次设置。只在会话为空时发现新凭据，已有对话保留原服务。
   const view = session.snapshot();
   if (
-    waitingForKey &&
+    !savedKey &&
+    process.env.DEEPSEEK_API_KEY === undefined &&
+    !preferences.model &&
     !surface &&
     !view.history.length &&
     !view.running &&
@@ -305,9 +441,13 @@ function show(nearCursor = false) {
     !view.preview
   ) {
     const saved = savedDeepSeekKey();
-    const next = saved && configuredModel(process.env, () => saved);
-    if (next && session.useModel(next)) {
-      waitingForKey = false;
+    if (saved) {
+      savedKey = saved;
+      catalog = modelCatalog(process.env, saved);
+      const next = catalog.initial && catalog.models.get(catalog.initial);
+      if (next && session.useModel(next)) {
+        selected = catalog.initial;
+      }
     }
   }
 
@@ -338,6 +478,7 @@ function show(nearCursor = false) {
   const dom = "dom-ready-" + win.webview.id;
   const channel = "host-message-" + win.webview.id;
   const fonts = windowFonts((js) => win.webview.executeJavascript(js));
+  settingsFonts = fonts;
   const drag = windowDrag(win);
   const handle = panelActions(
     session,
@@ -385,6 +526,11 @@ function show(nearCursor = false) {
       resize(win);
     },
     fonts,
+    (command) => {
+      if (ready && surface && !closing) {
+        void updateSettings(command);
+      }
+    },
   );
   const message = (event: { data: { detail: unknown } }) => {
     // 隐藏期间拒绝迟到的交互。首次就绪消息仍需要进入，以完成首次展示。
@@ -433,6 +579,7 @@ function show(nearCursor = false) {
     events.off(channel, message);
     detach?.();
     if (panel === win) {
+      settingsFonts = undefined;
       clearTimeout(settle);
       ready = false;
       surface = undefined;
@@ -475,8 +622,12 @@ async function demonstrate() {
   }
 }
 
-/** 只由本机托盘发起，拒绝在已有对话和请求上悄悄替换发送目标。 */
+/** 密钥只进入系统凭据窗口，模型页面和托盘都无法取得原文。 */
 async function setupDeepSeek() {
+  if (process.env.DEEPSEEK_API_KEY !== undefined) {
+    await Utils.showMessageBox({ title: "Arc", message: "DeepSeek 密钥由环境变量管理。" });
+    return;
+  }
   const view = session.snapshot();
   if (view.history.length || view.running || view.preview || selection) {
     await Utils.showMessageBox({
@@ -488,9 +639,15 @@ async function setupDeepSeek() {
 
   try {
     if (configureDeepSeek()) {
-      const model = deepseek(savedDeepSeekKey() ?? "");
-      if (session.useModel(model)) {
-        waitingForKey = false;
+      savedKey = savedDeepSeekKey();
+      catalog = modelCatalog(process.env, savedKey);
+      const model = catalog.models.get("deepseek-flash");
+      if (!model || !session.useModel(model)) {
+        throw new Error("凭据未生效");
+      }
+      preferences.model = selected = "deepseek-flash";
+      saveSettings();
+      if (!surface) {
         show(false);
       }
     }
@@ -508,10 +665,11 @@ function menu() {
   if (exiting) {
     return;
   }
-  const installed = tools.list().some((t) => t.id === snip.id);
+  const installed = tools.enabled(snip.id);
   const quiet = dock?.isQuiet();
   tray.setMenu([
     { type: "normal", label: "展开 Arc", action: "open" },
+    { type: "normal", label: "设置…", action: "settings" },
     { type: "normal", label: "移回右下角", action: "reset-position" },
     { type: "normal", label: "设置 DeepSeek…", action: "deepseek" },
     {
@@ -531,11 +689,19 @@ if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
   void quit();
 } else {
   dock = createDock(session, () => show(false), menu);
-  tools.enable(snip);
+  if (!dockEnabled) {
+    dock.show(false);
+  }
+  if (preferences.switches[snip.id] !== false) {
+    tools.enable(snip);
+  }
   menu();
   tray.on("tray-clicked", (event) => {
     const { action } = (event as { data: { action: string } }).data;
     switch (action) {
+      case "settings":
+        void updateSettings({ kind: "open" });
+        break;
       case "reset-position":
         dock?.pin();
         if (panel && surface && !quick) {
@@ -555,16 +721,14 @@ if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
         show(false);
         break;
       case "dock":
-        dockEnabled = !dockEnabled;
-        dock?.show(dockEnabled && (!surface || quick) && !selection);
-        menu();
+        void updateSettings({ kind: "toggle", id: "dock", enabled: !dockEnabled });
         break;
       case "capture":
-        if (tools.list().some((t) => t.id === snip.id)) {
-          void tools.disable(snip.id);
-        } else {
-          tools.enable(snip);
-        }
+        void updateSettings({
+          kind: "toggle",
+          id: snip.id,
+          enabled: !tools.enabled(snip.id),
+        });
         break;
       case "demo":
         void demonstrate();

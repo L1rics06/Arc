@@ -25,7 +25,7 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 | 入口 | 展示什么 | 用户怎样切换 |
 | --- | --- | --- |
 | 胶囊 | 展示当前模型图标、Arc 名称或回答状态，不显示问题正文 | 单击展开，拖动换位置，收起后回到拖动位置 |
-| 主面板 | 最近八轮问答、选区、后台处理开关和工具 | 用顶部加号开始新对话，向下箭头收起 |
+| 主面板 | 最近八轮问答、选区、设置入口和工具 | 用顶部加号开始新对话，向下箭头收起 |
 | 鼠标旁快捷框 | 优先展示输入和工具，核对发送范围或阅读回答时加高 | 展开按钮转入主面板，保留草稿、题图与在途请求 |
 | 主动搭话预览 | 从胶囊原地展开一条本地示例 | 右键胶囊或点托盘「预览主动搭话气泡」，点「聊聊」打开同一会话 |
 
@@ -36,6 +36,21 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 胶囊、主动搭话、主面板与快捷框按[型号匹配](../src/desktop/model-icon.ts)同一套本地 SVG，支持 DeepSeek、GLM、GPT、Claude、Gemini、通义千问等 19 个系列。无法识别时显示 Arc 光球。图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，随包附带 [MIT 许可](../licenses/lobe-icons.txt)。图标匹配不会调用服务，也不代表已接入该系列的模型接口。
 
 外观借鉴 Apple 的[实时活动指南](https://developer.apple.com/cn/design/human-interface-guidelines/live-activities)与 [WWDC 设计讲解](https://developer.apple.com/videos/play/wwdc2023/10194/)。静止时只用小面积显示状态，只有回答中才播放节奏动画。主面板从胶囊当前位置展开，快捷框从鼠标所在一侧出现。系统要求减少动态效果时直接切换。未来桌宠渲染器可以替换胶囊外观，现阶段未引入 Live2D。
+
+<a id="settings"></a>
+## 设置
+
+点主面板或快捷框顶部的齿轮，也可以从托盘选择「设置」。快捷框会先展开为主面板。点左上角返回或按 Esc 回到对话，保留输入和附件。
+
+| 分区 | 当前选项 | 生效方式 |
+| --- | --- | --- |
+| [通用](../output/Arc-settings.png) | 关窗后继续回答、显示桌面胶囊、查看唤起快捷键 | 开关即时生效。隐藏胶囊后仍可用快捷键和托盘 |
+| [模型](../output/Arc-models.png) | 选择本机已配置的型号、配置 DeepSeek 密钥 | 回答期间不可切换。有历史时需确认开始新对话。切换后保留未发送的草稿和附件 |
+| [能力](../output/Arc-capabilities.png) | 截图与标注 | 启停对应的 Cordis 工具，托盘和两个输入入口同步。开关不授予后台观察权限 |
+
+窗口将操作交给[宿主](../src/desktop/index.ts)。[设置定义](../src/desktop/settings.ts)管理已注册的开关、模型目录和偏好存储，[页面](../src/desktop/settings-view.ts)只接收展示字段及状态。新增开关时提供稳定标识、分组、图标、标题、说明、读取函数与应用函数。宿主启动时按保存值恢复对应服务。工具开关和实际可用性分开，异步挂载期间先保存用户的选择，激活后再显示工具按钮。
+
+偏好写入当前 Windows 用户的 `%LOCALAPPDATA%\Arc\settings.json`，仅含版本、模型预设标识和开关值。密钥、对话、截图、胶囊位置和安静时段不写入该文件。写入失败时页面提示本次更改只在当前运行期间生效。
 
 ## 清晰度和动效
 

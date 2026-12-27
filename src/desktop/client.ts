@@ -4,6 +4,8 @@ import { send } from "./bridge";
 import { draggable } from "./drag";
 import { showModelIcon } from "./model-icon";
 import { createMotion, type Surface } from "./motion";
+import type { SettingsView } from "./settings";
+import { createSettingsView } from "./settings-view";
 
 declare global {
   interface Window {
@@ -15,12 +17,14 @@ declare global {
     arcHide(revision: number): void;
     arcReady(): void;
     arcTools(tools: ToolView[]): void;
+    arcSettings(view: SettingsView, open: boolean): void;
   }
 }
 
 const element = (id: string) => document.getElementById(id)!;
 const input = element("input") as HTMLTextAreaElement;
-const background = element("background") as HTMLInputElement;
+const settings = createSettingsView(input);
+window.arcSettings = settings.update;
 const include = element("include") as HTMLInputElement;
 const dialog = element("confirm") as HTMLDialogElement;
 const thread = element("thread");
@@ -90,7 +94,7 @@ window.arcUpdate = (view, imageChanged) => {
   if (first || busy || wasRunning || (!view.history.length && !view.draft && !view.status)) {
     input.value = view.draft;
   }
-  background.checked = view.background;
+  settings.session(view);
   input.readOnly = busy;
   element("send").hidden = busy;
   element("stop").hidden = !busy;
@@ -134,7 +138,7 @@ window.arcUpdate = (view, imageChanged) => {
     input.focus();
   }
 
-  if (wasRunning && !busy && !dialog.open) {
+  if (wasRunning && !busy && !dialog.open && !settings.dialog.open) {
     input.focus();
   }
   wasRunning = busy;
@@ -159,7 +163,10 @@ window.arcTools = (tools) => {
 };
 
 const motion = createMotion(send);
-window.arcHide = motion.hide;
+window.arcHide = (revision) => {
+  settings.dialog.close();
+  motion.hide(revision);
+};
 window.arcReady = () => {
   // 隐藏窗口可能暂停动画帧，字体完成后直接通知宿主，不依赖首帧回调。
   void document.fonts.ready.then(() => send("ready"));
@@ -169,7 +176,7 @@ window.arcReady = () => {
 window.arcMode = (surface, reset) => {
   document.body.classList.toggle("quick", surface.quick);
   motion.show(surface, reset);
-  if (!dialog.open) {
+  if (!dialog.open && !settings.dialog.open) {
     input.focus();
   }
   requestAnimationFrame(() => {
@@ -181,7 +188,7 @@ function collapse() {
   send("dismiss");
 }
 window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !event.isComposing && !dialog.open) {
+  if (event.key === "Escape" && !event.isComposing && !dialog.open && !settings.dialog.open) {
     event.preventDefault();
     collapse();
   }
@@ -218,7 +225,6 @@ element("reset").onclick = () => {
   send("reset");
   input.focus();
 };
-background.onchange = () => send("background", background.checked);
 include.onchange = () => {
   (element("allow") as HTMLButtonElement).disabled = true;
   send(include.checked ? "include" : "exclude", pending);

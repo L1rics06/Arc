@@ -77,16 +77,19 @@ const tints: Partial<Record<Family, string>> = {
 };
 
 /** 只将本地图标作为 CSS 图片加载。无对应图标时恢复 Arc 光球。 */
-export function showModelIcon(model: string) {
+export function showModelIcon(model: string, root: HTMLElement = document.documentElement) {
   const family = modelFamily(model);
-  const root = document.documentElement;
   if (root.dataset.family === (family ?? "arc")) {
     return;
   }
 
   root.dataset.family = family ?? "arc";
   if (!family) {
-    root.style.removeProperty("--model-icon");
+    if (root === document.documentElement) {
+      root.style.removeProperty("--model-icon");
+    } else {
+      root.style.setProperty("--model-icon", "initial");
+    }
     return;
   }
   const svg = icons[family].replaceAll("currentColor", tints[family] ?? "#f1f4ff");

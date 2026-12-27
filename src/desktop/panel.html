@@ -172,7 +172,7 @@
     /* 快捷框没有二次嵌套的输入卡。需要审阅或阅读回答时再扩展。 */
     body.quick #shell { padding: 10px 13px; border-radius: 24px; }
     body.quick #expand { display: inline-flex; }
-    body.quick .toggle.background, body.quick #empty { display: none; }
+    body.quick #empty { display: none; }
     body.quick footer { background: transparent; border: 0; padding: 0; }
     body.quick #input { height: 32px; margin: 5px 0 6px; }
     body.quick #thread:has(#empty:not([hidden])) { padding: 0; }
@@ -210,6 +210,84 @@
     #reviewImage { display: block; max-width: 100%; max-height: 20vh; margin: 8px auto 0; object-fit: contain; }
 
     body.quick.compact #thread { visibility: hidden; padding: 0; }
+
+    /* 设置占用同一个面板。固定标题和分区导航，较小屏幕只滚动内容。 */
+    #preferences {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      border-radius: 27px;
+      background: radial-gradient(ellipse at top left, #242633, transparent 62%), #111215;
+      padding: 14px 17px 16px;
+      overflow: hidden;
+    }
+    #preferences[open] { display: flex; flex-direction: column; }
+    #preferences::backdrop { background: transparent; }
+    #preferences header { gap: 9px; margin: 0 0 15px -3px; }
+    #preferences h2 { margin: 0; font-size: 18px; letter-spacing: .04em; }
+    #preferences kbd { margin-left: auto; font-size: 12px; color: var(--muted); }
+    #sections { display: flex; padding: 4px; background: #08090e87; border-radius: 15px; gap: 3px; }
+    #sections button { flex: 1; min-width: 0; height: 34px; font-size: 14px; border-radius: 11px; color: var(--muted); }
+    #sections button[aria-pressed="true"] { color: white; background: #34363f; box-shadow: inset 0 1px #ffffff10, 0 2px 5px #0004; }
+    #settings-body { overflow-y: auto; min-height: 0; scrollbar-width: thin; padding: 2px; }
+    #preferences h3 { margin: 19px 4px 8px; color: var(--muted); font-weight: 480; font-size: 13px; }
+    .group { border-radius: 18px; overflow: hidden; background: #ffffff0b; border: 1px solid #ffffff10; }
+    .setting {
+      display: flex;
+      text-align: left;
+      justify-content: flex-start;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      height: auto;
+      min-height: 62px;
+      padding: 14px;
+      color: var(--ink);
+      border-radius: 0;
+    }
+    .setting + .setting { border-top: 1px solid #ffffff0f; }
+    .setting:focus-visible { outline-offset: -3px; border-radius: 12px; }
+    .setting > svg, .mark { flex: none; width: 23px; height: 23px; color: #a9d3ff; }
+    .mark { background: var(--model-icon, radial-gradient(circle, #719aff, #9a78fa)) center / contain no-repeat; }
+    .mark[data-family="arc"] { border-radius: 50%; }
+    .description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .setting strong { display: block; font-size: 15px; font-weight: 540; }
+    .setting small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.55; }
+    .setting[role="switch"]::after {
+      content: "";
+      width: 38px;
+      height: 23px;
+      flex: none;
+      border-radius: 16px;
+      background: radial-gradient(circle at 11.5px center, #fff 8px, transparent 9px), #52545d;
+    }
+    .setting[aria-checked="true"]::after {
+      background: radial-gradient(circle at 26.5px center, #11263c 8px, transparent 9px), var(--accent);
+    }
+    .setting[aria-pressed="true"] { background: #84bcff12; }
+    .setting[aria-pressed="true"]::after {
+      content: "";
+      width: 6px;
+      height: 12px;
+      border: solid var(--accent);
+      border-width: 0 2px 2px 0;
+      margin: 0 7px 3px;
+      transform: rotate(45deg);
+    }
+    .setting .keys { font-size: 13px; color: var(--muted); }
+    .settings-note { color: var(--muted); font-size: 13px; margin: 11px 4px 0; line-height: 1.65; }
+    .settings-note:empty { display: none; }
+    #credentials { color: var(--accent); font-size: 14px; margin-top: 12px; }
+    #settings-status { color: #f2cd9b; }
+    #confirm-switch { margin-top: 10px; padding: 12px; background: #272932; border-radius: 15px; font-size: 14px; }
+    #confirm-switch .dialog-actions { margin-top: 12px; }
+    @media (prefers-reduced-motion: no-preference) {
+      #preferences[open] { animation: show-settings .18s ease-out; }
+      @keyframes show-settings { from { transform: translateX(8px); opacity: 0; } }
+    }
     @media (max-height: 430px) {
       #empty .orb, #empty p:last-child { display: none; }
     }
@@ -237,7 +315,9 @@
     <header>
       <span class="orb" aria-hidden="true"></span>
       <div class="brand"><strong>Arc</strong><small id="target">正在连接宿主…</small></div>
-      <label class="toggle background"><input id="background" type="checkbox" checked>关窗继续</label>
+      <button class="icon" id="settings" title="设置" aria-label="设置" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24"><path d="M9.6 3.5 10 2h4l.4 1.5 2.7 1.6 1.6-.4 2 3.5-1.1 1.2v5.2l1.1 1.2-2 3.5-1.6-.4-2.7 1.6L14 22h-4l-.4-1.5-2.7-1.6-1.6.4-2-3.5 1.1-1.2V9.4L3.3 8.2l2-3.5 1.6.4Z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      </button>
       <button class="icon" id="reset" title="新对话" aria-label="新对话">
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
       </button>
@@ -281,6 +361,57 @@
       <span></span>
     </button>
   </template>
+  <dialog id="preferences" aria-labelledby="settings-title">
+    <header>
+      <button class="icon" id="settings-back" aria-label="返回聊天" title="返回聊天">
+        <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <h2 id="settings-title">设置</h2>
+      <kbd>Esc</kbd>
+    </header>
+    <nav id="sections" aria-label="设置分区">
+      <button data-page="general" aria-pressed="true">通用</button>
+      <button data-page="models" aria-pressed="false">模型</button>
+      <button data-page="capabilities" aria-pressed="false">能力</button>
+    </nav>
+    <div id="settings-body">
+      <section id="general">
+        <h3>桌面与对话</h3>
+        <div class="group" id="general-switches"></div>
+        <h3>快捷入口</h3>
+        <div class="group">
+          <div class="setting">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+            <span class="description">唤起快捷框</span><span class="keys">Ctrl + Alt + F9</span>
+          </div>
+          <button class="setting" id="current-model">
+            <span class="mark"></span>
+            <span class="description"><strong>当前模型</strong><small></small></span>
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+      <section id="models" hidden>
+        <h3>对话模型</h3>
+        <div class="group" id="model-choices"></div>
+        <p class="settings-note" id="model-note"></p>
+        <button type="button" id="credentials">配置 DeepSeek 密钥…</button>
+      </section>
+      <section id="capabilities" hidden>
+        <h3>快捷工具</h3>
+        <div class="group" id="capabilities-switches"></div>
+        <p class="settings-note">工具开启后会出现在输入框下方。启用工具不会授权后台读屏。</p>
+      </section>
+    </div>
+    <div id="confirm-switch" hidden>
+      <p id="switch-message"></p>
+      <div class="dialog-actions">
+        <button id="keep-chat">取消</button>
+        <button id="change-model" class="primary">新对话并切换</button>
+      </div>
+    </div>
+    <p id="settings-status" role="status" class="settings-note"></p>
+  </dialog>
   <dialog id="confirm">
     <h2>发送范围</h2>
     <p class="hint">仅发送下列内容。历史截图不会再次上传。</p>

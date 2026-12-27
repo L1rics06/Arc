@@ -126,5 +126,10 @@ export function createTools(changed: (tools: readonly ToolView[]) => void) {
     await root.fiber.dispose();
   }
 
-  return { list, enable, disable, run, close };
+  // 用户开关以挂载请求为准。只有 Cordis 激活后，list 才会把按钮交给输入框。
+  function enabled(id: string) {
+    return !closed && mounts.has(id);
+  }
+
+  return { list, enabled, enable, disable, run, close };
 }

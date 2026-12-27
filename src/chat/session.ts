@@ -247,10 +247,13 @@ export function createSession(model: Model | undefined, now = Date.now) {
 
   return {
     observe,
-    /** 切换服务不能沿用旧预览，也不能默认把另一服务的历史带往新地址。 */
-    useModel(next: Model) {
-      if (state.running || state.history.length) {
+    /** 仅在用户明确选择新对话时清空历史。未发送的草稿和手动附件仍留在编辑器。 */
+    useModel(next: Model, newConversation = false) {
+      if (state.running || (state.history.length && !newConversation)) {
         return false;
+      }
+      if (newConversation) {
+        state.history = [];
       }
       state.preview = undefined;
       model = next;
