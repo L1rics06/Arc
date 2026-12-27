@@ -1,5 +1,6 @@
 import type { ChatSession } from "../chat/session";
 import template from "./dock.html" with { type: "text" };
+import { windowFonts } from "./fonts";
 import { BrowserWindow, events, Screen } from "./host";
 import { place } from "./layout";
 import { roundWindow } from "./shape";
@@ -53,6 +54,8 @@ export function createDock(session: ChatSession, expand: () => void) {
 
   events.on(channel, click);
   events.once("dom-ready-" + win.webview.id, () => {
+    const fonts = windowFonts((js) => win.webview.executeJavascript(js));
+    fonts("Arc回答中已回答");
     ready = true;
     roundWindow(win.ptr, frame, frame.height / 2);
     detach = session.observe((view) => {

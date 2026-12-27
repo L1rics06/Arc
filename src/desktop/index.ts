@@ -1,3 +1,4 @@
+import "./dpi";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ChatError } from "../chat/contracts";
@@ -7,9 +8,10 @@ import { configuredModel } from "../providers/model";
 import { capture } from "./capture";
 import { createDock } from "./dock";
 import { focusView } from "./focus";
+import { windowFonts } from "./fonts";
 import { BrowserWindow, events, GlobalShortcut, Screen, Tray, Utils } from "./host";
-import { type Point, place } from "./layout";
-import { asciiScript, panelActions, panelHtml, renderer } from "./panel";
+import { contour, type Point, place } from "./layout";
+import { asciiScript, panelActions, panelHtml, panelLabels, renderer } from "./panel";
 import { roundWindow } from "./shape";
 import { createTools } from "./tools";
 
@@ -28,7 +30,10 @@ let quick = false;
 let reading = false;
 let ready = false;
 let cursor: Point | undefined;
-let frameKey = "";
+let surface: ReturnType<typeof layout> | undefined;
+let closing: "close" | "switch" | undefined;
+let targetHeight = 0;
+let revision = 0;
 const snip = screenshot(capture);
 const tools = createTools((list) => {
   if (panel && ready && !exiting) {
@@ -66,7 +71,7 @@ function focus(win: BrowserWindow) {
   );
 }
 
-/** 仅使用鼠标所在显示器的工作区。展开预览时沿用唤起时的位置。 */
+/** 快捷框按最大阅读高度选边。其后只调整可见区域，避免确认或回填截图时突然翻到指针另一侧。 */
 function layout() {
   const point = cursor;
   const screen =
@@ -78,64 +83,82 @@ function layout() {
       )) ||
     Screen.getPrimaryDisplay();
   const scale = screen.scaleFactor || 1;
-  const view = session.snapshot();
-  const large = view.preview || view.running || reading;
-  const size = quick
-    ? { width: 398, height: large ? 428 : view.image ? 252 : view.status ? 186 : 148 }
-    : { width: 458, height: 576 };
-  const frame = place(screen.workArea, size, quick ? point : undefined, scale);
+  const work = screen.workArea;
+  const size = quick ? { width: 398, height: 428 } : { width: 458, height: 576 };
+  const frame = place(work, size, quick ? point : undefined, scale);
+  const pill = place(work, { width: 116, height: 40 }, undefined, scale);
   const origin =
     quick && point
       ? (frame.x < point.x ? "right" : "left") + " " + (frame.y < point.y ? "bottom" : "top")
       : "right bottom";
-  return { frame, scale, origin };
+  return { frame, scale, origin, pill, quick };
 }
 
-/** 只有交互状态切换时才调整原生窗口，流式文字更新不改变窗口几何。 */
-function resize(win: BrowserWindow, animate = false) {
+/** 窗口只上报本轮动画的高度，原生位置、宽度和点击区域仍由宿主限定。 */
+function clip(win: BrowserWindow, current: ReturnType<typeof layout>, height: number) {
+  const { frame, pill, origin, quick } = current;
+  const region = contour(frame, pill, origin, quick, height);
+  roundWindow(win.ptr, region, region.radius, region.x, region.y);
+}
+
+/** 仅在目标尺寸变化时更新弹簧，流式回答不会重复启动动画。 */
+function resize(win: BrowserWindow, reset = false) {
+  if (!surface || closing) {
+    return;
+  }
+
   const view = session.snapshot();
   if (view.running) {
     reading = true;
   } else if (!view.history.length) {
     reading = false;
   }
-  const key = [
-    quick,
-    reading,
-    !!view.preview,
-    !!view.running,
-    !!view.history.length,
-    !!view.status,
-    !!view.image,
-  ].join();
-  if (!animate && frameKey === key) {
+  const { frame, scale, origin, pill, quick } = surface;
+  const full = !quick || reading || !!view.preview;
+  const height = full
+    ? frame.height
+    : Math.min(frame.height, Math.ceil((view.image ? 252 : view.status ? 186 : 148) * scale));
+  if (!reset && height === targetHeight) {
     return;
   }
-  frameKey = key;
 
-  const { frame, scale, origin } = layout();
-  const previous = win.frame;
-  if (
-    previous.width !== frame.width ||
-    previous.height !== frame.height ||
-    previous.x !== frame.x ||
-    previous.y !== frame.y
-  ) {
-    win.setFrame(frame.x, frame.y, frame.width, frame.height);
+  targetHeight = height;
+  const mode = {
+    quick,
+    full,
+    height,
+    origin,
+    pill: { width: pill.width, height: pill.height },
+    revision: ++revision,
+  };
+  win.webview.executeJavascript("window.arcMode(" + JSON.stringify(mode) + "," + reset + ")");
+}
+
+/** 交接前先回到胶囊大小。改向或重新唤起时，旧回调不能关闭新面板。 */
+function dismiss(win: BrowserWindow, reason: "close" | "switch") {
+  if (!surface || closing === reason) {
+    return;
   }
-  roundWindow(win.ptr, frame, (quick ? 24 : 27) * scale);
-  if (animate) {
-    win.webview.executeJavascript("window.arcMode(" + quick + "," + JSON.stringify(origin) + ")");
-  }
+  closing = reason;
+  win.webview.executeJavascript("window.arcHide(" + ++revision + ")");
 }
 
 /** 框选期间隐藏两个入口，回填前核对工具与窗口仍有效。 */
 async function selectArea(win: BrowserWindow, id: string) {
-  if (selection || win !== panel || exiting || !tools.list().some((tool) => tool.id === id)) {
+  if (
+    selection ||
+    closing ||
+    !surface ||
+    win !== panel ||
+    exiting ||
+    !tools.list().some((tool) => tool.id === id)
+  ) {
     return;
   }
   const job = new AbortController();
   selection = job;
+  surface = undefined;
+  revision++;
   win.hide();
   dock?.show(false);
   try {
@@ -158,18 +181,82 @@ async function selectArea(win: BrowserWindow, id: string) {
   }
 }
 
+/** 先在隐藏状态设置原生起始轮廓，再交接焦点，避免完整窗口先闪现一帧。 */
 function present(win: BrowserWindow) {
   if (!ready || win !== panel || exiting || selection) {
     return;
   }
-  dock?.show(dockEnabled && quick);
-  resize(win, true);
+
+  const next = layout();
+  const { frame, pill } = next;
+  // 最小化期间 WebView 会暂停动画帧，先恢复再切换入口。
   if (win.isMinimized()) {
     win.unminimize();
   }
+  if (surface && (surface.quick !== next.quick || !sameFrame(surface.frame, frame))) {
+    dismiss(win, "switch");
+    return;
+  }
+
+  const reset = !surface;
+  surface = next;
+  closing = undefined;
+  if (reset && !sameFrame(win.frame, frame)) {
+    win.setFrame(frame.x, frame.y, frame.width, frame.height);
+  }
+
+  // Windows 重新置顶胶囊时可能抢走焦点，最后再激活编辑器。
+  dock?.show(dockEnabled && quick);
+  if (reset) {
+    clip(win, next, pill.height);
+  }
+
+  // show 已经请求激活。Windows 显示窗口时可能重置区域，首个动画帧前再补齐一次。
   win.show();
-  win.activate();
+  if (reset) {
+    clip(win, next, pill.height);
+  } else {
+    win.activate();
+  }
+
+  targetHeight = 0;
+  resize(win, reset);
   focus(win);
+}
+
+function sameFrame(a: BrowserWindow["frame"], b: BrowserWindow["frame"]) {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/** 只接收当前窗口、当前动画的回调。切换入口时保留同一个编辑器和草稿。 */
+function navigate(win: BrowserWindow, action: string, value: unknown) {
+  if (action === "ready" && !ready) {
+    ready = true;
+    present(win);
+  } else if (action === "expand") {
+    show(false);
+  } else if (action === "dismiss") {
+    dismiss(win, "close");
+  } else if (action === "shape" && value && typeof value === "object") {
+    const step = value as { revision?: unknown; height?: unknown };
+    if (
+      surface &&
+      step.revision === revision &&
+      typeof step.height === "number" &&
+      Number.isFinite(step.height)
+    ) {
+      clip(win, surface, step.height);
+    }
+  } else if (action === "collapse" && value === revision && closing) {
+    if (closing === "switch") {
+      win.hide();
+      surface = undefined;
+      present(win);
+    } else {
+      dock?.show(dockEnabled);
+      win.close();
+    }
+  }
 }
 
 /** 主面板和快捷框复用一个会话窗口，避免两个编辑器同时修改待确认的输入。 */
@@ -187,29 +274,33 @@ function show(nearCursor = false) {
   }
 
   const token = crypto.randomUUID().replaceAll("-", "");
+  const initial = layout();
   const win = new BrowserWindow({
     title: "Arc",
     html: panelHtml(token),
     sandbox: true,
-    frame: layout().frame,
+    frame: initial.frame,
     titleBarStyle: "hidden",
     transparent: true,
+    hidden: true,
+    activate: false,
     styleMask: { Resizable: false },
   });
+
+  // 原生宿主在创建 WebView 期间仍可能短暂显示 HWND。尽早隐藏并设好首帧裁剪。
+  win.hide();
+  clip(win, initial, initial.pill.height);
   panel = win;
+
   const dom = "dom-ready-" + win.webview.id;
   const channel = "host-message-" + win.webview.id;
+  const fonts = windowFonts((js) => win.webview.executeJavascript(js));
   const handle = panelActions(
     session,
     token,
     (id) => void selectArea(win, id),
-    (action) => {
-      if (action === "expand") {
-        show(false);
-      } else {
-        win.close();
-      }
-    },
+    (action, value) => navigate(win, action, value),
+    fonts,
   );
   const message = (event: { data: { detail: unknown } }) => {
     if (win === panel && !selection && !exiting) {
@@ -222,19 +313,32 @@ function show(nearCursor = false) {
     if (win !== panel || exiting) {
       return;
     }
-    ready = true;
+    fonts(panelLabels);
     detach?.();
     const render = renderer((js) => win.webview.executeJavascript(js));
     win.webview.executeJavascript(
       "window.arcTools(" + asciiScript(JSON.stringify(tools.list())) + ")",
     );
+    let previousAnswer = "";
     detach = session.observe((view) => {
       if (!exiting && win === panel) {
+        const answer = view.running?.answer ?? "";
+        if (previousAnswer && answer.startsWith(previousAnswer)) {
+          // 流式追加时只查找新增字形，不重复扫描整段对话。
+          fonts(answer.slice(previousAnswer.length));
+        } else {
+          fonts(view.target + view.draft + answer);
+          for (const message of view.history) {
+            fonts(message.text);
+          }
+        }
+        previousAnswer = answer;
+        fonts(view.status);
         resize(win);
         render(view);
       }
     });
-    present(win);
+    win.webview.executeJavascript("window.arcReady()");
   };
 
   events.on(dom, loaded);
@@ -245,6 +349,8 @@ function show(nearCursor = false) {
     detach?.();
     if (panel === win) {
       ready = false;
+      surface = undefined;
+      closing = undefined;
       panel = undefined;
       selection?.abort();
       session.closePanel();
@@ -253,7 +359,6 @@ function show(nearCursor = false) {
       }
     }
   });
-  win.activate();
 }
 
 /** 按需加载合成演示，连续点击菜单时只运行一次。 */

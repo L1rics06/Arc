@@ -28,6 +28,12 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 
 外观借鉴 Apple 的[实时活动指南](https://developer.apple.com/cn/design/human-interface-guidelines/live-activities)与 [WWDC 设计讲解](https://developer.apple.com/videos/play/wwdc2023/10194/)。静止时只用小面积显示状态，只有回答中才播放节奏动画。主面板从右下角展开，快捷框从鼠标所在一侧出现。系统要求减少动态效果时直接切换。未来桌宠渲染器可以替换胶囊外观，现阶段未引入 Live2D。
 
+## 清晰度和动效
+
+[启动入口](../src/desktop/dpi.ts)在创建托盘前设置 Windows [按显示器感知 DPI](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext)。窗口和点击区域按物理像素计算，页面用 WebView2 的实际像素比换算高度，保留系统的文字大小设置。字体采用随包附带的 [Noto Sans SC 可变字体](https://fontsource.org/fonts/noto-sans-sc)，由[宿主](../src/desktop/fonts.ts)按需装入本地分片。许可证随包放在 `Resources/app/fonts/LICENSE`。无需联网取字，字库未覆盖的符号仍由系统补齐。
+
+[展开和收起](../src/desktop/motion.ts)参考 Apple 的[弹簧动画讲解](https://developer.apple.com/videos/play/wwdc2023/10158/)。主面板固定右下角，原生裁剪与页面显示共用一个高度，切换方向时保留位置和速度。快捷框按最大阅读高度选边，进入确认、退回编辑或回填截图时沿同一侧伸缩。快速收起再唤起时，旧的收起回调不能关闭新面板。
+
 ## 运行边界
 
 [宿主](../src/desktop/index.ts)负责托盘、窗口和全局快捷键。[胶囊](../src/desktop/dock.ts)独立于交互窗口。主面板和快捷框共享编辑器，避免重复提交。[窗口布局](../src/desktop/layout.ts)按工作区、光标位置和显示缩放决定弹出方向。[截图工具](../src/plugins/screenshot.ts)由 Cordis 管理装卸，停用时撤销在途选区。会议演示从独立的打包文件按需加载。

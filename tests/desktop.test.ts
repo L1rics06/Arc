@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { place } from "../src/desktop/layout";
+import { fontIndex } from "../src/desktop/fonts";
+import { contour, place } from "../src/desktop/layout";
+import { advance } from "../src/desktop/motion";
 import { createTools } from "../src/desktop/tools";
 import { screenshot } from "../src/plugins/screenshot";
 
@@ -67,4 +69,81 @@ test("截图工具可以独立装卸，卸载后迟到结果不会回填同名�
     await tools.close();
   }
   expect(tools.list()).toBeEmpty();
+});
+
+test("展开、反向和收起沿用同一个物理锚点，点击区域始终落在窗口内", () => {
+  const work = { x: 0, y: 0, width: 2560, height: 1380 };
+  const pill = place(work, { width: 116, height: 40 }, undefined, 1.25);
+  const frame = place(work, { width: 458, height: 576 }, undefined, 1.25);
+
+  const start = contour(frame, pill, "right bottom", false, pill.height);
+  expect({
+    x: frame.x + start.x,
+    y: frame.y + start.y,
+    width: start.width,
+    height: start.height,
+  }).toEqual(pill);
+
+  let lastWidth = start.width;
+  for (const h of [50, 100, 196, 353, 550, 720, 800]) {
+    const shape = contour(frame, pill, "right bottom", false, h);
+    expect(shape.x + shape.width).toBe(frame.width);
+    expect(shape.y + shape.height).toBe(frame.height);
+    expect(shape.width).toBeGreaterThanOrEqual(lastWidth);
+    expect(shape.x).toBeGreaterThanOrEqual(0);
+    expect(shape.y).toBeGreaterThanOrEqual(0);
+    lastWidth = shape.width;
+  }
+});
+
+test("快捷框加高时只沿打开方向延伸，靠近鼠标的一边不移动", () => {
+  const frame = { x: -670, y: 100, width: 498, height: 535 };
+  const pill = { width: 145, height: 50 };
+  for (const origin of ["left top", "right bottom"]) {
+    for (const height of [185, 233, 315, 535, 185]) {
+      const shape = contour(frame, pill, origin, true, height);
+      expect(shape.width).toBe(498);
+      expect(shape.height).toBe(height);
+      expect(shape.y).toBe(origin.endsWith("top") ? 0 : frame.height - height);
+    }
+  }
+});
+
+test("弹簧与刷新率无关，反向时保留速度并平稳停在原点", () => {
+  const start = { position: 50, velocity: 0 };
+  const moving = advance(start, 720, 0.1, 19);
+  let fast = start;
+  for (let i = 0; i < 12; i++) {
+    fast = advance(fast, 720, 1 / 120, 19);
+  }
+  expect(fast.position).toBeCloseTo(moving.position, 6);
+  expect(fast.velocity).toBeCloseTo(moving.velocity, 6);
+  expect(advance(moving, 50, 0, 27)).toEqual(moving);
+
+  let closing = advance(moving, 50, 1 / 240, 27);
+  expect(closing.velocity).toBeGreaterThan(0);
+  for (let i = 0; i < 60; i++) {
+    closing = advance(closing, 50, 1 / 60, 27);
+    expect(closing.position).toBeGreaterThanOrEqual(50);
+  }
+  expect(closing).toEqual(start);
+});
+
+test("中英文字体按窗口装入，重复输入不重发字库，也不把问题写入字体脚本", () => {
+  const create = fontIndex("node_modules/@fontsource-variable/noto-sans-sc");
+  const sent: string[] = [];
+  const load = create((script) => sent.push(script));
+  load("Arc 截图提问");
+  const first = sent.length;
+  expect(first).toBeGreaterThan(1);
+  for (const script of sent) {
+    expect(script).toContain("Noto Sans SC");
+    expect(script).toContain("data:font/woff2;base64,");
+    expect(script).not.toContain("截图提问");
+  }
+
+  load("Arc 截图提问");
+  expect(sent).toHaveLength(first);
+  create((script) => sent.push(script))("Arc 截图提问");
+  expect(sent).toHaveLength(2 * first);
 });

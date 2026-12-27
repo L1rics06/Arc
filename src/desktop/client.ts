@@ -1,6 +1,6 @@
 import type { SessionView } from "../chat/contracts";
 import type { ToolView } from "../contracts";
-import { dismiss, reveal } from "./motion";
+import { createMotion, type Surface } from "./motion";
 
 declare global {
   interface Window {
@@ -8,7 +8,9 @@ declare global {
     __electrobunWebviewId: number;
     arcUpdate(view: SessionView, imageChanged: boolean): void;
     arcNotice(text: string): void;
-    arcMode(quick: boolean, origin: string): void;
+    arcMode(surface: Surface, reset: boolean): void;
+    arcHide(revision: number): void;
+    arcReady(): void;
     arcTools(tools: ToolView[]): void;
   }
 }
@@ -89,6 +91,11 @@ window.arcUpdate = (view, imageChanged) => {
   sequence = view.sequence;
   running = view.running?.id;
   const busy = !!view.running;
+  element("echoLabel").textContent = busy
+    ? "回答中"
+    : view.status === "回答完成"
+      ? "已回答"
+      : "Arc";
 
   renderMessages(view);
   if (first || busy || wasRunning || (!view.history.length && !view.draft && !view.status)) {
@@ -166,11 +173,18 @@ function showTarget() {
     : target.title;
 }
 
+const motion = createMotion(send);
+window.arcHide = motion.hide;
+window.arcReady = () => {
+  // 隐藏窗口可能暂停动画帧，字体完成后直接通知宿主，不依赖首帧回调。
+  void document.fonts.ready.then(() => send("ready"));
+};
+
 /** 两个入口共用一个输入框。切换时沿用已有草稿和选区。 */
-window.arcMode = (quick, origin) => {
-  document.body.classList.toggle("quick", quick);
+window.arcMode = (surface, reset) => {
+  document.body.classList.toggle("quick", surface.quick);
   showTarget();
-  reveal(element("shell"), origin, quick);
+  motion.show(surface, reset);
   if (!dialog.open) {
     input.focus();
   }
@@ -180,7 +194,7 @@ window.arcMode = (quick, origin) => {
 };
 
 function collapse() {
-  void dismiss(element("shell"), document.body.classList.contains("quick"), () => send("collapse"));
+  send("dismiss");
 }
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !event.isComposing && !dialog.open) {

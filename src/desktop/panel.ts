@@ -3,6 +3,10 @@ import type { SessionView } from "../chat/contracts";
 import type { ChatSession } from "../chat/session";
 import template from "./panel.html" with { type: "text" };
 
+export const panelLabels =
+  String(template).replace(/[^\u3000-\u9fff\uff00-\uffef…]/gu, "") +
+  "Arc 0123456789 · 截图已回答回答中仅本轮前文张选区我";
+
 /** Windows 宿主按单字节扩宽脚本。按 UTF-16 码元转义，保留中文与代理对。 */
 export function asciiScript(script: string) {
   return script.replace(
@@ -44,7 +48,11 @@ export function panelActions(
   session: ChatSession,
   token: string,
   select: (id: string) => void,
-  navigate?: (action: "expand" | "collapse") => void,
+  navigate?: (
+    action: "expand" | "collapse" | "ready" | "shape" | "dismiss",
+    value: unknown,
+  ) => void,
+  loadGlyphs?: (text: string) => void,
 ) {
   return (payload: unknown) => {
     if (!payload || typeof payload !== "object") {
@@ -63,6 +71,7 @@ export function panelActions(
           if (action === "submit") {
             session.submit(value);
           } else {
+            loadGlyphs?.(value);
             session.edit(value);
           }
         }
@@ -90,8 +99,11 @@ export function panelActions(
         }
         break;
       case "expand":
+      case "ready":
+      case "shape":
+      case "dismiss":
       case "collapse":
-        navigate?.(action);
+        navigate?.(action, value);
         break;
       case "tool":
         if (

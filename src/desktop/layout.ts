@@ -56,3 +56,23 @@ export function place(
 
   return { x: Math.round(x), y: Math.round(y), width: w, height: h };
 }
+
+/** 在固定的宿主窗口内裁出可见部分，按同一个边角展开。尺寸始终限制在客户区内。 */
+export function contour(
+  frame: Area,
+  pill: { width: number; height: number },
+  origin: string,
+  quick: boolean,
+  height: number,
+) {
+  const h = Math.max(pill.height, Math.min(frame.height, Math.round(height)));
+  const span = (quick ? Math.min(frame.height, pill.height * 3.7) : frame.height) - pill.height;
+  const progress = span <= 0 ? 1 : Math.min(1, (h - pill.height) / span);
+  // 先展开宽度，后释放纵向空间。接近终点时水平速度自然归零。
+  const width = frame.width - Math.round((frame.width - pill.width) * (1 - progress) ** 2);
+  const x = origin.startsWith("right") ? frame.width - width : 0;
+  const y = origin.endsWith("bottom") ? frame.height - h : 0;
+  const radius = pill.height * (0.5 + (quick ? 0.1 : 0.175) * progress);
+
+  return { x, y, width, height: h, radius };
+}
