@@ -3,7 +3,7 @@ import { ChatError } from "../chat/contracts";
 import script from "./selection.ps1" with { type: "text" };
 
 /** 只接收本次选区的 PNG。取消、超时或宿主退出时停止独立选区窗口。 */
-export async function capture(signal: AbortSignal): Promise<string | undefined> {
+export async function capture(signal: AbortSignal): Promise<Uint8Array | undefined> {
   signal.throwIfAborted();
   const exe = join(
     process.env.SystemRoot ?? "C:\\Windows",
@@ -20,11 +20,12 @@ export async function capture(signal: AbortSignal): Promise<string | undefined> 
       "-STA",
       "-WindowStyle",
       "Hidden",
-      "-EncodedCommand",
-      Buffer.from(script, "utf16le").toString("base64"),
+      "-Command",
+      // 内置脚本从专用输入管道读取，避免长命令行限制。这里不接受面板或模型提供的脚本。
+      "$reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.Encoding]::UTF8); & ([ScriptBlock]::Create($reader.ReadToEnd()))",
     ],
     {
-      stdin: "ignore",
+      stdin: Buffer.from(script, "utf8"),
       stdout: "pipe",
       stderr: "ignore",
       windowsHide: true,
@@ -41,27 +42,16 @@ export async function capture(signal: AbortSignal): Promise<string | undefined> 
   );
 
   const stop = () => child.kill();
-  const timeout = setTimeout(stop, 90_000);
+  const timeout = setTimeout(stop, 5 * 60_000);
   signal.addEventListener("abort", stop, { once: true });
 
   try {
     const [bytes, code] = await Promise.all([new Response(child.stdout).bytes(), child.exited]);
     signal.throwIfAborted();
-    if (code === 2) {
-      throw new ChatError("选区过大，请缩小到 4 MB 以内。");
-    }
     if (code !== 0) {
       throw new ChatError("截图失败或选择超时，请重试。");
     }
-    if (!bytes.length) {
-      return;
-    }
-
-    const png = Buffer.from(bytes);
-    if (png.length > 4 * 1024 * 1024 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
-      throw new ChatError("截图格式无效，请重新选择。");
-    }
-    return "data:image/png;base64," + png.toString("base64");
+    return bytes.length ? bytes : undefined;
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener("abort", stop);

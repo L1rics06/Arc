@@ -28,7 +28,7 @@ src/
 
 1. [桌面宿主](../src/desktop/index.ts)按用户选择展示主面板或快捷框。[沙箱页面](../src/desktop/client.ts)通过[受限消息](../src/desktop/panel.ts)提交文字或请求工具，无法指定模型地址、凭据和历史内容。
 2. [工具管理](../src/desktop/tools.ts)按 Cordis 实例挂载截图插件。只有用户点击才调用[本地选区](../src/desktop/capture.ts)。切换入口保留草稿和选区，关闭面板释放未发送图片。
-3. [会话](../src/chat/session.ts)冻结实际发送内容，用户删减历史时换一个预览编号。确认后，[问答 Agent](../src/chat/agent.ts)调用[适配器](../src/providers/model.ts)，把文字流传回应用。只有完整问答才进入本次会话历史。
+3. [会话](../src/chat/session.ts)核对界面版本并冻结本轮内容。回车后由[问答 Agent](../src/chat/agent.ts)调用[适配器](../src/providers/model.ts)，把文字流传回应用。用户主动查看范围时才创建预览，删减历史会更换预览编号。只有完整问答才进入本次会话历史。
 4. 主体收起后，[胶囊](../src/desktop/dock.ts)只接收状态。再次唤起时由会话先交付最新快照。聊天不写入 Data Core，模型输出没有工具执行权。
 
 ## 一条会议请求怎样变成草稿

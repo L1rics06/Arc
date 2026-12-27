@@ -27,7 +27,7 @@ export function advance(state: Spring, target: number, seconds: number, speed: n
   return { position, velocity };
 }
 
-/** 以物理高度为唯一进度，驱动原生轮廓、胶囊和正文。文字始终按原始字号排版。 */
+/** 页面独立绘制过渡轮廓、胶囊和正文，只有动画结束才通知宿主。 */
 export function createMotion(send: (action: string, value: unknown) => void) {
   const shell = document.getElementById("shell")!;
   const echo = document.getElementById("echo")!;
@@ -77,7 +77,6 @@ export function createMotion(send: (action: string, value: unknown) => void) {
         : (progress - 0.54) / 0.46;
       thread.style.opacity = String(Math.max(0, Math.min(1, reveal)));
       document.body.classList.toggle("compact", quick && !surface.full && reveal <= 0);
-      send("shape", { revision, height: current });
     }
 
     if (spring.position !== target || spring.velocity !== 0) {
@@ -85,9 +84,8 @@ export function createMotion(send: (action: string, value: unknown) => void) {
     } else if (closing) {
       // 先把最后一个胶囊帧交给合成器，再交还常驻窗口。
       tick = requestAnimationFrame(() => send("collapse", revision));
-    } else if (!reduced.matches) {
-      // 最后几帧可能舍入到同一像素。抵达目标后再次对齐原生区域，防止只留下中间帧。
-      send("shape", { revision, height: target });
+    } else {
+      send("settled", revision);
     }
   }
 

@@ -6,9 +6,14 @@ export interface ToolView {
   readonly icon: "crop";
 }
 
-/** 只返回待预览的选区，工具拿不到会话、模型或授权入口。 */
+/** 桌面工具 v1 只支持用户主动框选，不能由模型调用或自行持久化、上传。 */
 export interface SelectionTool extends ToolView {
-  select(signal: AbortSignal): Promise<string | undefined>;
+  readonly apiVersion: 1;
+  readonly version: number;
+  readonly trigger: "user";
+  readonly permission: "screen.selection";
+  readonly output: "image/png";
+  select(signal: AbortSignal): Promise<Uint8Array | undefined>;
 }
 
 export interface Manifest {

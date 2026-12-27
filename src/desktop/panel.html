@@ -22,7 +22,8 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body, p, h2 { margin: 0; }
-    body { width: 100vw; height: 100vh; overflow: hidden; clip-path: var(--outline, inset(50%)); }
+    html, body { overflow: clip; }
+    body { position: fixed; inset: 0; clip-path: var(--outline, inset(50%)); }
     body::before { content: ""; position: absolute; inset: 0; background: #101114; }
     header { user-select: none; touch-action: none; cursor: grab; }
     header.dragging { cursor: grabbing; }
@@ -162,7 +163,8 @@
     #remove { font-size: 12px; }
     #tools button { font-size: 13px; padding: 0 8px; background: var(--press); }
     #tools button:hover { background: #ffffff1a; }
-    #scope { margin: 0 auto 0 3px; }
+    #scope { margin: 0 auto 0 3px; padding: 0 6px; gap: 4px; }
+    #scope::after { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg) translateY(-2px); }
     #send, #stop { width: 33px; height: 33px; flex: none; }
     #send svg { stroke-width: 2.3; }
     #stop { color: white; background: #ffffff20; }
@@ -263,7 +265,7 @@
       <textarea id="input" autofocus aria-label="输入问题" maxlength="8000" rows="2" placeholder="问问 Arc…"></textarea>
       <div class="actions">
         <div id="tools"></div>
-        <span id="scope"></span>
+        <button type="button" id="scope" title="查看发送范围及模型地址，可排除前文" aria-haspopup="dialog"></button>
         <button class="icon" id="stop" title="停止" aria-label="停止" hidden>
           <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
         </button>
@@ -280,7 +282,7 @@
     </button>
   </template>
   <dialog id="confirm">
-    <h2>确认发送</h2>
+    <h2>发送范围</h2>
     <p class="hint">仅发送下列内容。历史截图不会再次上传。</p>
     <label class="toggle" id="historyChoice" hidden>
       <input id="include" type="checkbox" checked>
@@ -290,7 +292,7 @@
     <div id="details" tabindex="0"></div>
     <div class="dialog-actions">
       <button id="back" type="button">返回修改</button>
-      <button id="allow" type="button" class="primary">确认发送</button>
+      <button id="allow" type="button" class="primary">发送</button>
     </div>
   </dialog>
   <script nonce="ARC_NONCE">/* PANEL_SCRIPT */</script>

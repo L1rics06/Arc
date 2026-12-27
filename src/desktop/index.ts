@@ -43,6 +43,7 @@ let surface: ReturnType<typeof layout> | undefined;
 let closing: "close" | "switch" | undefined;
 let targetHeight = 0;
 let revision = 0;
+let settle: ReturnType<typeof setTimeout> | undefined;
 const snip = screenshot(capture);
 const tools = createTools((list) => {
   if (panel && ready && !exiting) {
@@ -60,6 +61,7 @@ async function quit() {
   }
 
   exiting = true;
+  clearTimeout(settle);
   selection?.abort();
   session.reset();
   GlobalShortcut.unregister(key);
@@ -103,11 +105,27 @@ function layout() {
   return { frame, scale, origin, pill, quick };
 }
 
-/** 窗口只上报本轮动画的高度，原生位置、宽度和点击区域仍由宿主限定。 */
+/** 只按宿主布局调整原生点击范围，不让动画中间帧裁掉已展开的界面。 */
 function clip(win: BrowserWindow, current: ReturnType<typeof layout>, height: number) {
   const { frame, pill, origin, quick } = current;
   const region = contour(frame, pill, origin, quick, height);
   roundWindow(win.ptr, region, region.radius, region.x, region.y);
+}
+
+/** 首次显示和后续伸缩使用同一布局。完整面板始终保留标题栏的原生显示空间。 */
+function dimensions(current: ReturnType<typeof layout>) {
+  const view = session.snapshot();
+  if (view.running) {
+    reading = true;
+  } else if (!view.history.length) {
+    reading = false;
+  }
+  const { frame, scale, quick } = current;
+  const full = !quick || reading || !!view.preview;
+  const height = full
+    ? frame.height
+    : Math.min(frame.height, Math.ceil((view.image ? 252 : view.status ? 186 : 148) * scale));
+  return { full, height };
 }
 
 /** 仅在目标尺寸变化时更新弹簧，流式回答不会重复启动动画。 */
@@ -115,22 +133,15 @@ function resize(win: BrowserWindow, reset = false) {
   if (!surface || closing) {
     return;
   }
-
-  const view = session.snapshot();
-  if (view.running) {
-    reading = true;
-  } else if (!view.history.length) {
-    reading = false;
-  }
-  const { frame, scale, origin, pill, quick } = surface;
-  const full = !quick || reading || !!view.preview;
-  const height = full
-    ? frame.height
-    : Math.min(frame.height, Math.ceil((view.image ? 252 : view.status ? 186 : 148) * scale));
+  const { frame, origin, pill, quick } = surface;
+  const { full, height } = dimensions(surface);
   if (!reset && height === targetHeight) {
     return;
   }
 
+  // 展开前一次给足空间。快捷框缩小时先保留起始高度，等动画结束再收窄点击区域。
+  const extent = reset ? height : Math.max(height, targetHeight);
+  clip(win, surface, extent);
   targetHeight = height;
   const mode = {
     quick,
@@ -142,6 +153,16 @@ function resize(win: BrowserWindow, reset = false) {
     revision: ++revision,
   };
   win.webview.executeJavascript("window.arcMode(" + JSON.stringify(mode) + "," + reset + ")");
+
+  // WebView 暂停渲染时仍能释放透明区域，切换窗口后旧定时器不能修改新布局。
+  clearTimeout(settle);
+  if (extent > height) {
+    settle = setTimeout(() => {
+      if (surface && win === panel && !closing && mode.revision === revision && !exiting) {
+        clip(win, surface, height);
+      }
+    }, 1100);
+  }
 }
 
 /** 交接前先回到胶囊大小。改向或重新唤起时，旧回调不能关闭新面板。 */
@@ -150,6 +171,7 @@ function dismiss(win: BrowserWindow, reason: "close" | "switch") {
     return;
   }
   closing = reason;
+  clearTimeout(settle);
   win.webview.executeJavascript("window.arcHide(" + ++revision + ")");
 }
 
@@ -167,6 +189,7 @@ async function selectArea(win: BrowserWindow, id: string) {
   }
   const job = new AbortController();
   selection = job;
+  clearTimeout(settle);
   surface = undefined;
   revision++;
   win.hide();
@@ -191,14 +214,14 @@ async function selectArea(win: BrowserWindow, id: string) {
   }
 }
 
-/** 先在隐藏状态设置原生起始轮廓，再交接焦点，避免完整窗口先闪现一帧。 */
+/** 隐藏时就设置目标区域。胶囊到面板的过渡由页面透明裁剪完成。 */
 function present(win: BrowserWindow) {
   if (!ready || win !== panel || exiting || selection) {
     return;
   }
 
   const next = layout();
-  const { frame, pill } = next;
+  const { frame } = next;
   // 最小化期间 WebView 会暂停动画帧，先恢复再切换入口。
   if (win.isMinimized()) {
     win.unminimize();
@@ -218,14 +241,12 @@ function present(win: BrowserWindow) {
   // Windows 重新置顶胶囊时可能抢走焦点，最后再激活编辑器。
   dock?.show(dockEnabled && quick);
   if (reset) {
-    clip(win, next, pill.height);
+    clip(win, next, dimensions(next).height);
   }
 
-  // show 已经请求激活。Windows 显示窗口时可能重置区域，首个动画帧前再补齐一次。
+  // Windows 显示窗口时可能重置区域，随后由 resize 写入完整的目标范围。
   win.show();
-  if (reset) {
-    clip(win, next, pill.height);
-  } else {
+  if (!reset) {
     win.activate();
   }
 
@@ -247,16 +268,9 @@ function navigate(win: BrowserWindow, action: string, value: unknown) {
     show(false);
   } else if (action === "dismiss") {
     dismiss(win, "close");
-  } else if (action === "shape" && value && typeof value === "object") {
-    const step = value as { revision?: unknown; height?: unknown };
-    if (
-      surface &&
-      step.revision === revision &&
-      typeof step.height === "number" &&
-      Number.isFinite(step.height)
-    ) {
-      clip(win, surface, step.height);
-    }
+  } else if (action === "settled" && value === revision && surface && !closing) {
+    clearTimeout(settle);
+    clip(win, surface, targetHeight);
   } else if (action === "collapse" && value === revision && closing) {
     // Windows 宿主销毁原生容器与异步移除 WebView 存在竞态。收起只隐藏同一个编辑器，退出时释放。
     win.hide();
@@ -318,7 +332,7 @@ function show(nearCursor = false) {
 
   // 原生宿主在创建 WebView 期间仍可能短暂显示 HWND。尽早隐藏并设好首帧裁剪。
   win.hide();
-  clip(win, initial, initial.pill.height);
+  clip(win, initial, dimensions(initial).height);
   panel = win;
 
   const dom = "dom-ready-" + win.webview.id;
@@ -419,6 +433,7 @@ function show(nearCursor = false) {
     events.off(channel, message);
     detach?.();
     if (panel === win) {
+      clearTimeout(settle);
       ready = false;
       surface = undefined;
       closing = undefined;

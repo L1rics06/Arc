@@ -24,6 +24,7 @@ const background = element("background") as HTMLInputElement;
 const include = element("include") as HTMLInputElement;
 const dialog = element("confirm") as HTMLDialogElement;
 const thread = element("thread");
+const scope = element("scope") as HTMLButtonElement;
 draggable(document.querySelector("header")!);
 let image: string | undefined;
 let sequence = -1;
@@ -108,7 +109,8 @@ window.arcUpdate = (view, imageChanged) => {
     setImage("preview", image);
     element("attachment").hidden = !image;
   }
-  element("scope").textContent =
+  scope.disabled = busy;
+  scope.textContent =
     (view.history.length ? view.history.length / 2 + " 轮前文" : "仅本轮") +
     (image ? " · 1 张选区" : "");
 
@@ -190,16 +192,24 @@ input.oninput = () => send("draft", input.value);
 window.addEventListener("dragover", (event) => event.preventDefault());
 window.addEventListener("drop", (event) => event.preventDefault());
 
+/** 编辑器只能提交当前显示的回合，窗口外的选区和前文由宿主补齐。 */
+function submit(action: "submit" | "review") {
+  if (!running && !pending && sequence >= 0) {
+    send(action, { text: input.value, sequence });
+  }
+}
+
 input.onkeydown = (event) => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && !event.repeat) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
     event.preventDefault();
-    if (!running && !pending) {
-      send("submit", input.value);
+    if (!event.repeat) {
+      submit("submit");
     }
   }
 };
 
-element("send").onclick = () => send("submit", input.value);
+element("send").onclick = () => submit("submit");
+scope.onclick = () => submit("review");
 element("expand").onclick = () => send("expand");
 element("collapse").onclick = collapse;
 element("remove").onclick = () => send("remove");

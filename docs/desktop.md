@@ -18,6 +18,8 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 
 点击右下角胶囊展开主面板，按 **Ctrl + Alt + F9** 在鼠标附近提问。Esc 收起面板，预览时先退回编辑。托盘菜单可隐藏胶囊、开关截图插件或运行合成会议演示。选择“退出 Arc”释放快捷键。模型配置、截图范围和对话保留见 [Phase 2](phase2.md)。
 
+在[截图工具栏](desktop-plugins.md)点「完成」或按 Enter 将选区放回聊天框。聊天框内按 Enter 直接发送，Shift + Enter 换行。写好问题后可点「仅本轮」或「前文」查看范围、排除文字历史。
+
 ## 两个入口共用的交互
 
 | 入口 | 展示什么 | 用户怎样切换 |
@@ -40,6 +42,8 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 [启动入口](../src/desktop/dpi.ts)在创建托盘前设置 Windows [按显示器感知 DPI](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext)。窗口和点击区域按物理像素计算，页面用 WebView2 的实际像素比换算高度，保留系统的文字大小设置。字体采用随包附带的 [Noto Sans SC 可变字体](https://fontsource.org/fonts/noto-sans-sc)，由[宿主](../src/desktop/fonts.ts)按需装入本地分片。许可证随包放在 `Resources/app/fonts/LICENSE`。无需联网取字，字库未覆盖的符号仍由系统补齐。
 
 [展开和收起](../src/desktop/motion.ts)参考 Apple 的[弹簧动画讲解](https://developer.apple.com/videos/play/wwdc2023/10158/)。[可见轮廓](../src/desktop/outline.ts)和原生窗口共用同一组物理坐标。原生区域在圆角留出混色空间，WebView2 负责抗锯齿，胶囊的悬停、按下和静止背景共用轮廓。切换方向时保留位置和速度。快捷框按最大阅读高度选边，拖到工作区边缘后重新选边。快速收起再唤起时，旧的收起回调不能关闭新面板。
+
+展开前宿主先为目标布局预留完整窗口，页面在其中画出过渡轮廓。快捷框缩小时等动画结束再释放多余的点击范围。宿主忽略旧动画的结束通知，避免中间高度残留在标题栏上方。
 
 ## 运行边界
 

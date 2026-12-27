@@ -43,13 +43,13 @@ export function renderer(execute: (js: string) => void) {
   };
 }
 
-/** 严格限定窗口命令。目的地、历史与图片均由宿主持有，窗口只能确认已展示的预览。 */
+/** 直发只接受当前页面的文字和版本号，模型、历史、附件与高风险工具授权均由宿主持有。 */
 export function panelActions(
   session: ChatSession,
   token: string,
   select: (id: string) => void,
   navigate?: (
-    action: "expand" | "collapse" | "ready" | "shape" | "dismiss" | "drag",
+    action: "expand" | "collapse" | "ready" | "settled" | "dismiss" | "drag",
     value: unknown,
   ) => void,
   loadGlyphs?: (text: string) => void,
@@ -66,14 +66,22 @@ export function panelActions(
     const { action, value } = cmd;
     switch (action) {
       case "submit":
+      case "review":
+        if (value && typeof value === "object") {
+          const { text, sequence } = value as Record<string, unknown>;
+          if (typeof text === "string" && sequence === session.snapshot().sequence) {
+            if (action === "review") {
+              session.submit(text);
+            } else {
+              void session.send(text, sequence);
+            }
+          }
+        }
+        break;
       case "draft":
         if (typeof value === "string") {
-          if (action === "submit") {
-            session.submit(value);
-          } else {
-            loadGlyphs?.(value);
-            session.edit(value);
-          }
+          loadGlyphs?.(value);
+          session.edit(value);
         }
         break;
       case "include":
@@ -101,7 +109,7 @@ export function panelActions(
       case "expand":
       case "drag":
       case "ready":
-      case "shape":
+      case "settled":
       case "dismiss":
       case "collapse":
         navigate?.(action, value);

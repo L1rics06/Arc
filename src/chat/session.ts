@@ -78,8 +78,8 @@ export function createSession(model: Model | undefined, now = Date.now) {
     }
   }
 
-  /** 提交只创建一次性预览。纯文字历史与当前选区分别处理。 */
-  function submit(text: string, includeHistory = true) {
+  /** 发送和手动查看范围共用校验。历史只含文字，图片只能来自当前宿主选区。 */
+  function prepare(text: string, includeHistory: boolean) {
     if (state.running || state.preview || text.length > maxInput) {
       return;
     }
@@ -106,8 +106,28 @@ export function createSession(model: Model | undefined, now = Date.now) {
 
     const input: ChatMessage = Object.freeze({ role: "user", text: question, image: state.image });
     const messages = Object.freeze(includeHistory ? [...state.history, input] : [input]);
+    return Object.freeze({ id: ++nextId, messages });
+  }
+
+  /** 回车只授权这一轮模型问答，不能触发工具。过期页面和连击不能重复提交。 */
+  async function send(text: string, sequence: number) {
+    if (sequence !== state.sequence) {
+      return;
+    }
+    const turn = prepare(text, true);
+    if (turn) {
+      await start(turn);
+    }
+  }
+
+  /** 用户主动查看发送范围时才展示预览，允许本次排除文字历史。 */
+  function submit(text: string, includeHistory = true) {
+    const turn = prepare(text, includeHistory);
+    if (!turn) {
+      return;
+    }
     previewExpires = now() + lifetime;
-    state.preview = Object.freeze({ id: ++nextId, messages });
+    state.preview = turn;
     publish("等待确认");
     return state.preview.id;
   }
@@ -139,7 +159,16 @@ export function createSession(model: Model | undefined, now = Date.now) {
       return;
     }
 
-    const question = preview.messages.at(-1)!.text;
+    await start(preview);
+  }
+
+  /** 在第一个异步边界前占用回合并清掉附件，回答完成后仅保留文字。 */
+  async function start(turn: NonNullable<SessionView["preview"]>) {
+    if (!model) {
+      return;
+    }
+    const { id, messages } = turn;
+    const question = messages.at(-1)!.text;
     const run = { id, question, answer: "" };
     const active = new AbortController();
     controller = active;
@@ -149,7 +178,7 @@ export function createSession(model: Model | undefined, now = Date.now) {
     publish("正在思考…");
 
     try {
-      for await (const delta of answer(model, preview.messages, active.signal)) {
+      for await (const delta of answer(model, messages, active.signal)) {
         if (controller !== active) {
           return;
         }
@@ -175,7 +204,7 @@ export function createSession(model: Model | undefined, now = Date.now) {
       if (controller === active) {
         state.draft = question;
         const reason = error instanceof ChatError ? error.message : "连接失败或超时，请重试。";
-        finish(reason + (preview.messages.at(-1)?.image ? " 需重新框选截图。" : ""));
+        finish(reason + (messages.at(-1)?.image ? " 需重新框选截图。" : ""));
       }
     }
   }
@@ -231,6 +260,7 @@ export function createSession(model: Model | undefined, now = Date.now) {
     },
     edit,
     attach,
+    send,
     submit,
     revise,
     decide,

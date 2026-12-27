@@ -40,9 +40,48 @@ test("负坐标副屏和小屏上展开确认不会超出工作区", () => {
   }
 });
 
+test("桌面工具拒绝未知权限、非用户触发和不兼容协议", async () => {
+  const tools = createTools(() => {});
+  const sample = screenshot(async () => undefined);
+  try {
+    for (const invalid of [
+      { apiVersion: 2 },
+      { id: "../bad" },
+      { permission: "screen.watch" },
+      { trigger: "model" },
+      { output: "file" },
+      { version: 0 },
+    ]) {
+      expect(() => tools.enable({ ...sample, ...invalid } as typeof sample)).toThrow();
+    }
+    expect(tools.list()).toBeEmpty();
+  } finally {
+    await tools.close();
+  }
+});
+
+const pixel =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+test("宿主丢弃链接、残缺 PNG 和超出像素限制的截图", async () => {
+  const tools = createTools(() => {});
+  const large = Buffer.from(pixel, "base64");
+  large.writeUInt32BE(12_000_001, 16);
+  try {
+    for (const bad of [Buffer.from("https://example.invalid"), large.subarray(0, -1), large]) {
+      tools.enable(screenshot(async () => bad));
+      await Bun.sleep(0);
+      await expect(tools.run("capture", new AbortController().signal)).rejects.toThrow("截图");
+      await tools.disable("capture");
+    }
+  } finally {
+    await tools.close();
+  }
+});
+
 test("截图工具可以独立装卸，卸载后迟到结果不会回填同名新工具", async () => {
   const tools = createTools(() => {});
-  const late = Promise.withResolvers<string>();
+  const late = Promise.withResolvers<Uint8Array>();
   let active: AbortSignal | undefined;
   const tool = screenshot(async (signal) => {
     active = signal;
@@ -56,16 +95,17 @@ test("截图工具可以独立装卸，卸载后迟到结果不会回填同名�
 
     const signal = new AbortController().signal;
     const request = tools.run(tool.id, signal);
+    expect(await tools.run(tool.id, signal)).toBeUndefined();
     await tools.disable(tool.id);
     expect(active?.aborted).toBe(true);
     expect(tools.list()).toBeEmpty();
     expect(await tools.run(tool.id, signal)).toBeUndefined();
 
-    tools.enable(screenshot(async () => "new"));
+    tools.enable(screenshot(async () => Buffer.from(pixel, "base64")));
     await Bun.sleep(0);
-    late.resolve("stale");
+    late.resolve(Buffer.from("stale"));
     expect(await request).toBeUndefined();
-    expect(await tools.run(tool.id, signal)).toBe("new");
+    expect(await tools.run(tool.id, signal)).toBe("data:image/png;base64," + pixel);
   } finally {
     await tools.close();
   }

@@ -27,6 +27,39 @@ function fixture() {
   };
 }
 
+test("回车直发普通文字和当前截图。重复操作、旧版本和工具文本不会产生额外执行", async () => {
+  const { session, calls } = fixture();
+  const versions: boolean[] = [];
+  session.observe((view) => versions.push(!!view.preview));
+  const first = session.snapshot().sequence;
+  await Promise.all([session.send("第一问", first), session.send("重复", first)]);
+  await session.send("迟到", first);
+  expect(calls).toHaveLength(1);
+
+  const before = session.snapshot().sequence;
+  session.attach(image);
+  await session.send("旧选区", before);
+  expect(calls).toHaveLength(1);
+  await session.send("", session.snapshot().sequence);
+  expect(calls[1]?.at(-1)).toEqual({ role: "user", text: "请解释这张截图。", image });
+  expect(session.snapshot().image).toBeUndefined();
+
+  await session.send("帮我删除文件", session.snapshot().sequence);
+  expect(calls[2]).toHaveLength(5);
+  expect(JSON.stringify(calls[2])).not.toContain("base64");
+  expect(versions).not.toContain(true);
+});
+
+test("直发时截图过期会保留问题并停止发送", async () => {
+  const { session, calls, expire } = fixture();
+  session.attach(image);
+  expire();
+  await session.send("保留草稿", session.snapshot().sequence);
+  expect(calls).toHaveLength(0);
+  expect(session.snapshot().draft).toBe("保留草稿");
+  expect(session.snapshot().image).toBeUndefined();
+});
+
 test("预览拒绝、修改与重复确认均不能额外发送", async () => {
   const { session, calls } = fixture();
   const first = session.submit("一")!;
@@ -162,6 +195,38 @@ test("缺少配置、请求失败时保留草稿，面板不收到原始异常�
   expect(JSON.stringify(failed.snapshot())).not.toContain("private provider");
 });
 
+test("动画回调不接受页面指定的裁剪高度，只有结束事件交给宿主", () => {
+  const { session } = fixture();
+  const events: unknown[] = [];
+  const receive = panelActions(
+    session,
+    "abc",
+    () => {},
+    (action, value) => events.push({ action, value }),
+  );
+  receive({ token: "abc", action: "shape", value: { revision: 3, height: 48 } });
+  receive({ token: "abc", action: "settled", value: 3 });
+  expect(events).toEqual([{ action: "settled", value: 3 }]);
+});
+
+test("窗口直发只接受当前页面的文字，无法指定图片或触发插件", async () => {
+  const { session, calls } = fixture();
+  const select = () => {
+    throw Error("不能调用工具");
+  };
+  const send = panelActions(session, "abc", select);
+  const command = { token: "abc", action: "submit", value: { text: "截图", sequence: 0, image } };
+  send({ ...command, token: "old" });
+  send({ ...command, value: { text: "错版", sequence: 99 } });
+  expect(session.snapshot().running).toBeUndefined();
+  send(command);
+  send(command);
+  await Bun.sleep(0);
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.[0]?.image).toBeUndefined();
+  expect(calls[0]?.[0]?.text).toBe("截图");
+});
+
 test("窗口通道拒绝其他实例和伪造图片，中文、表情按 UTF-16 往返", () => {
   const { session } = fixture();
   const send = panelActions(session, "abc", () => {});
@@ -175,7 +240,7 @@ test("窗口通道拒绝其他实例和伪造图片，中文、表情按 UTF-16 
 
   const scripts: string[] = [];
   const off = session.observe(renderer((js) => scripts.push(js)));
-  send({ token: "abc", action: "submit", value: "问题🌙" });
+  send({ token: "abc", action: "review", value: { text: "问题🌙", sequence: 0 } });
   const js = scripts.at(-1)!;
   expect(js).not.toMatch(/[^\x00-\x7f]/);
   const body = js.slice("window.arcUpdate(".length, js.lastIndexOf(","));
