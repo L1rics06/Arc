@@ -2,17 +2,22 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-ARC_NONCE'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-ARC_NONCE'">
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       overflow: hidden;
       color: #f7f7fc;
-      background: #101114;
+      width: 100vw;
+      height: 100vh;
+      clip-path: var(--outline, inset(50%));
       font: 450 14px/1.45 "Noto Sans SC", sans-serif;
       font-synthesis: none;
     }
+    body::before { content: ""; position: absolute; inset: 0; background: #101114; }
+    #dock, header { user-select: none; touch-action: none; }
+    header { cursor: grab; }
     button { cursor: pointer; color: inherit; font: inherit; border: 0; background: none; padding: 0; }
     button:focus-visible { outline: 2px solid #9acbff; outline-offset: -3px; }
     #dock, header, footer, #reply, #quiet, #close { display: flex; align-items: center; gap: 8px; }
@@ -24,11 +29,13 @@
       height: 40px;
       justify-content: center;
       gap: 9px;
-      border-radius: 50vh;
-      border: 1px solid #ffffff35;
       font-weight: 560;
     }
-    #dock:hover { background: #1b1c22; }
+    #dock { border: none; border-radius: 0; }
+    body:has(#dock:hover)::before { background: #202127; }
+    body:has(#dock:active)::before { background: #30343d; }
+    #dock.dragging, header.dragging { cursor: grabbing; }
+    #dock:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #9acbff; border-radius: 999px; }
     i {
       width: 19px;
       height: 19px;
@@ -44,8 +51,7 @@
     .busy em { height: 12px; background: #94cbff; }
     @media (prefers-reduced-motion: no-preference) {
       i { transition: transform .24s cubic-bezier(.2,.9,.3,1.4); }
-      #dock:hover i { transform: scale(1.14); }
-      #dock:active i { transform: scale(.88); }
+      #dock:active i { transform: translateY(1px); }
       .busy em { animation: level .55s ease-in-out infinite alternate; }
       .busy em:nth-child(2) { animation-delay: -.3s; }
       .busy em:nth-child(3) { animation-delay: -.15s; }
@@ -67,6 +73,14 @@
     [inert] { pointer-events: none; }
     header { font-size: 14px; font-weight: 620; }
     header i { width: 21px; height: 21px; }
+    :root[data-family]:not([data-family="arc"]) i {
+      width: 24px;
+      height: 24px;
+      flex: none;
+      border-radius: 0;
+      background: var(--model-icon) center / contain no-repeat;
+      box-shadow: none;
+    }
     #close { justify-content: center; margin: -3px -6px 0 auto; width: 28px; height: 28px; border-radius: 50%; color: #c4c8db; }
     #close:hover, #quiet:hover { color: white; background: #ffffff12; }
     p { margin: auto 0; font-size: 16px; line-height: 1.55; letter-spacing: .15px; }
@@ -85,7 +99,7 @@
   </style>
 </head>
 <body>
-  <button id="dock" aria-label="展开 Arc" title="展开 Arc · 右键预览气泡">
+  <button id="dock" aria-label="展开 Arc" title="点击展开 · 拖动移位 · 右键预览气泡">
     <i></i><span>Arc</span><b><em></em><em></em><em></em></b>
   </button>
   <aside id="bubble" inert aria-label="Arc 主动搭话">

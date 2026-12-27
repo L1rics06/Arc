@@ -3,7 +3,8 @@ import type { ChatSession } from "../chat/session";
 import template from "./dock.html" with { type: "text" };
 import { windowFonts } from "./fonts";
 import { BrowserWindow, events, Screen } from "./host";
-import { contour, place } from "./layout";
+import { aroundPill, constrain, contour, type Point, place } from "./layout";
+import { displayAt, windowDrag } from "./move";
 import { asciiScript } from "./panel";
 import { roundWindow } from "./shape";
 
@@ -15,14 +16,14 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     .replace(/[^\x00-\x7f]/gu, (p) => "&#" + p.codePointAt(0) + ";")
     .replaceAll("ARC_NONCE", token)
     .replace("/* DOCK_SCRIPT */", () => asciiScript(script));
-  const screen = Screen.getPrimaryDisplay();
+  let screen = Screen.getPrimaryDisplay();
   const scale = screen.scaleFactor || 1;
-  const frame = place(screen.workArea, { width: 338, height: 164 }, undefined, scale);
-  const pill = place(screen.workArea, { width: 116, height: 40 }, undefined, scale);
+  let frame = place(screen.workArea, { width: 338, height: 164 }, undefined, scale);
+  let pill = place(screen.workArea, { width: 116, height: 40 }, undefined, scale);
   const win = new BrowserWindow({
     title: "Arc Dock",
     html,
-    frame,
+    frame: { ...frame },
     sandbox: true,
     titleBarStyle: "hidden",
     transparent: true,
@@ -31,9 +32,11 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     styleMask: { Resizable: false, UtilityWindow: true },
   });
 
+  const drag = windowDrag(win);
   let visible = true;
   let ready = false;
   let last = "";
+  let model = "";
   let open = false;
   let revision = 0;
   let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -42,10 +45,18 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
   const execute = (js: string) => win.webview.executeJavascript(js);
   const fonts = windowFonts(execute);
 
-  /** 保持右下角锚点不变，未展开部分允许点击下面的桌面。 */
+  function anchor() {
+    return {
+      width: pill.width,
+      height: pill.height,
+      offset: { x: pill.x - frame.x, y: pill.y - frame.y },
+    };
+  }
+
+  /** 保持胶囊锚点不变，未展开部分允许点击下面的桌面。 */
   function clip(progress: number) {
     const height = pill.height + (frame.height - pill.height) * progress;
-    const region = contour(frame, pill, "right bottom", false, height);
+    const region = contour(frame, anchor(), "right bottom", false, height);
     roundWindow(win.ptr, region, region.radius, region.x, region.y);
   }
 
@@ -64,8 +75,25 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
       fonts(String(template).replace(/[^\u3000-\u9fff\uff00-\uffef]/gu, "") + "30");
     }
     open = next;
-    const args = [open, ++revision, pill.width, pill.height, immediate];
-    execute("window.arcBubble(" + args.join(",") + ")");
+    const size = { width: frame.width, height: frame.height };
+    const args = [open, ++revision, anchor(), size, immediate];
+    execute("window.arcBubble(..." + JSON.stringify(args) + ")");
+  }
+
+  /** 松开时按目标屏重算工作区，给下一次展开留足空间。 */
+  function pin(point?: Point) {
+    screen = displayAt(point);
+    const scale = screen.scaleFactor || 1;
+    const work = screen.workArea;
+    const base = place(work, { width: 116, height: 40 }, undefined, scale);
+    pill = point
+      ? constrain(work, { ...base, ...point, width: base.width, height: base.height })
+      : base;
+    const size = place(work, { width: 338, height: 164 }, undefined, scale);
+    frame = aroundPill(work, size, pill);
+    win.setFrame(frame.x, frame.y, frame.width, frame.height);
+    bubble(false, true);
+    clip(0);
   }
 
   function show(enabled: boolean) {
@@ -100,7 +128,29 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     }
 
     const { action, value } = command;
-    if (action === "shape" && value && typeof value === "object") {
+    if (action === "drag") {
+      const region = contour(
+        frame,
+        anchor(),
+        "right bottom",
+        false,
+        open ? frame.height : pill.height,
+      );
+      const moved = drag(value, region);
+      if (moved && value === "end") {
+        if (open) {
+          frame = { ...frame, x: moved.x, y: moved.y };
+          pill = {
+            ...pill,
+            x: moved.x + region.width - pill.width,
+            y: moved.y + region.height - pill.height,
+          };
+          bubble(true, true);
+        } else {
+          pin({ x: moved.box.x, y: moved.box.y });
+        }
+      }
+    } else if (action === "shape" && value && typeof value === "object") {
       const step = value as { revision?: number; progress?: number };
       if (
         step.revision === revision &&
@@ -132,12 +182,14 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     ready = true;
     detach = session.observe((view) => {
       const next = view.running ? "busy" : view.status === "回答完成" ? "ready" : "idle";
-      if (last !== next) {
+      const name = view.target.split(" · ", 1)[0]!;
+      if (last !== next || model !== name) {
+        model = name;
         last = next;
         if (open && next === "busy") {
           bubble(false);
         }
-        execute("window.arcState(" + JSON.stringify(next) + ")");
+        execute("window.arcState(..." + asciiScript(JSON.stringify([next, name])) + ")");
         refreshMenu();
       }
     });
@@ -150,5 +202,13 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     detach?.();
     events.off(channel, click);
   });
-  return { show, canPreview, preview: () => bubble(true), isQuiet: () => !!quiet, resume };
+  return {
+    show,
+    pin,
+    position: () => ({ ...pill }),
+    canPreview,
+    preview: () => bubble(true),
+    isQuiet: () => !!quiet,
+    resume,
+  };
 }

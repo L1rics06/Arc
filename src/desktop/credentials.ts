@@ -1,4 +1,4 @@
-import { dlopen, type Pointer, ptr, read, toBuffer } from "bun:ffi";
+import { dlopen, type Pointer, ptr, read } from "bun:ffi";
 
 const vault = dlopen("advapi32.dll", {
   CredReadW: { args: ["ptr", "u32", "u32", "ptr"], returns: "i32" },
@@ -40,7 +40,14 @@ export function savedDeepSeekKey(): string | undefined {
       return;
     }
 
-    return toBuffer(blob, 0, size).toString("utf16le");
+    // 这块内存只归 CredFree 管理。先复制码元，避免 Bun 在回收 Buffer 时再次释放原生地址。
+    const units = new Uint16Array(size / 2);
+    for (let i = 0; i < units.length; i++) {
+      units[i] = read.u16(blob, i * 2);
+    }
+    const key = String.fromCharCode(...units);
+    units.fill(0);
+    return key;
   } finally {
     vault.CredFree(record);
   }

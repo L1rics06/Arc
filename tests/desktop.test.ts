@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { fontIndex } from "../src/desktop/fonts";
-import { contour, place } from "../src/desktop/layout";
+import { aroundPill, constrain, contour, fitQuick, place } from "../src/desktop/layout";
+import { modelFamily } from "../src/desktop/model-icon";
 import { advance } from "../src/desktop/motion";
 import { createTools } from "../src/desktop/tools";
 import { screenshot } from "../src/plugins/screenshot";
@@ -146,4 +147,78 @@ test("中英文字体按窗口装入，重复输入不重发字库，也不把�
   expect(sent).toHaveLength(first);
   create((script) => sent.push(script))("Arc 截图提问");
   expect(sent).toHaveLength(2 * first);
+});
+
+test("拖动到负坐标屏幕和边角后，展开及还原使用同一胶囊位置", () => {
+  const work = { x: -1536, y: -220, width: 1536, height: 960 };
+  for (const scale of [1, 1.25, 1.5, 2]) {
+    const base = place(work, { width: 116, height: 40 }, undefined, scale);
+    const full = place(work, { width: 458, height: 576 }, undefined, scale);
+    for (const point of [
+      { x: -1800, y: -390 },
+      { x: -24, y: -100 },
+      { x: -1220, y: 320 },
+      { x: -820, y: 810 },
+    ]) {
+      const pill = constrain(work, { ...base, ...point });
+      const frame = aroundPill(work, full, pill);
+      const anchor = { ...pill, offset: { x: pill.x - frame.x, y: pill.y - frame.y } };
+      const start = contour(frame, anchor, "right bottom", false, pill.height);
+      expect({ x: frame.x + start.x, y: frame.y + start.y }).toEqual({ x: pill.x, y: pill.y });
+      expect(frame).toEqual(constrain(work, frame));
+      for (const height of [pill.height, frame.height / 2, frame.height]) {
+        const box = contour(frame, anchor, "right bottom", false, height);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(frame.height);
+      }
+    }
+  }
+});
+
+test("快捷框从上边拖到底边再拖回来，切换展开方向时保留输入区的位置", () => {
+  const work = { x: -1200, y: -200, width: 1200, height: 900 };
+  const frame = { x: -560, y: 552, width: 398, height: 428 };
+  const pill = { width: 116, height: 40 };
+  const visible = { ...frame, height: 148 };
+
+  const bottom = fitQuick(work, frame, visible, "left top");
+  expect(bottom.origin).toBe("left bottom");
+  expect(bottom.frame).toEqual(constrain(work, bottom.frame));
+  const box = contour(bottom.frame, pill, bottom.origin, true, visible.height);
+  expect(bottom.frame.y + box.y).toBe(visible.y);
+
+  const top = fitQuick(
+    work,
+    { ...frame, y: work.y - box.y },
+    { ...visible, y: work.y },
+    bottom.origin,
+  );
+  expect(top.origin).toBe("left top");
+  expect(top.frame.y).toBe(work.y);
+  expect(fitQuick(work, top.frame, { ...visible, y: work.y }, top.origin)).toEqual(top);
+});
+
+test("本地型号标志识别网关前缀、版本和未知型号，服务地址不参与匹配", () => {
+  const cases = {
+    "deepseek-flash": "deepseek",
+    "DEEPSEEK-V4-PRO": "deepseek",
+    "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B": "deepseek",
+    "glm-5.3-flash": "glm",
+    "z-ai/glm-4.6": "glm",
+    "openai/gpt-5": "openai",
+    "o3-mini": "openai",
+    "anthropic/claude-sonnet-4": "claude",
+    "google/gemini-3-pro": "gemini",
+    "moonshot-v1": "kimi",
+    "Qwen3-32b": "qwen",
+    "x-ai/grok-4": "grok",
+    "meta-llama/Llama-3.2": "llama",
+  } as const;
+  for (const [model, family] of Object.entries(cases)) {
+    expect(modelFamily(model)).toBe(family);
+  }
+  expect(modelFamily("自定义 · https://deepseek.example")).toBeUndefined();
+  expect(modelFamily("尚未配置模型")).toBeUndefined();
 });

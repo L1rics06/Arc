@@ -2,6 +2,44 @@ export type Area = { x: number; y: number; width: number; height: number };
 
 export type Point = { x: number; y: number };
 
+/** 坐标用工作区的物理像素，支持原点在左侧或上方的副屏。 */
+export function constrain(work: Area, box: Area): Area {
+  const x = Math.max(work.x, Math.min(box.x, work.x + work.width - box.width));
+  const y = Math.max(work.y, Math.min(box.y, work.y + work.height - box.height));
+  return { ...box, x, y };
+}
+
+/** 优先向左上展开，贴近边缘时调整面板，保留胶囊的实际位置。 */
+export function aroundPill(work: Area, frame: Area, pill: Area) {
+  return constrain(work, {
+    ...frame,
+    x: pill.x + pill.width - frame.width,
+    y: pill.y + pill.height - frame.height,
+  });
+}
+
+export type Anchor = { width: number; height: number; offset?: Point };
+
+/** 快捷框被拖到边缘后，优先保留可见部分的位置，给确认页和长回答留足空间。 */
+export function fitQuick(work: Area, frame: Area, visible: Area, origin: string) {
+  const fit = constrain(work, frame);
+  if (fit.y === frame.y) {
+    return { frame: fit, origin };
+  }
+
+  // 向另一边展开时，让原先的顶边或底边留在松手处。两侧都不够时才挪动可见区域。
+  const bottom = frame.y > fit.y;
+  const y = bottom ? visible.y + visible.height - frame.height : visible.y;
+  const flipped = constrain(work, { ...frame, y });
+  if (Math.abs(flipped.y - y) >= Math.abs(fit.y - frame.y)) {
+    return { frame: fit, origin };
+  }
+  return {
+    frame: flipped,
+    origin: origin.split(" ")[0] + (bottom ? " bottom" : " top"),
+  };
+}
+
 /**
  * 计算弹窗放置区域，有光标时优先放光标右下 14px 并按边独立翻转，否则停靠工作区右下。
  */
@@ -58,20 +96,23 @@ export function place(
 }
 
 /** 在固定的宿主窗口内裁出可见部分，按同一个边角展开。尺寸始终限制在客户区内。 */
-export function contour(
-  frame: Area,
-  pill: { width: number; height: number },
-  origin: string,
-  quick: boolean,
-  height: number,
-) {
+export function contour(frame: Area, pill: Anchor, origin: string, quick: boolean, height: number) {
   const h = Math.max(pill.height, Math.min(frame.height, Math.round(height)));
   const span = (quick ? Math.min(frame.height, pill.height * 3.7) : frame.height) - pill.height;
   const progress = span <= 0 ? 1 : Math.min(1, (h - pill.height) / span);
   // 先展开宽度，后释放纵向空间。接近终点时水平速度自然归零。
   const width = frame.width - Math.round((frame.width - pill.width) * (1 - progress) ** 2);
-  const x = origin.startsWith("right") ? frame.width - width : 0;
-  const y = origin.endsWith("bottom") ? frame.height - h : 0;
+  // 展开过程中按剩余空间的比例平移，收起后精确回到拖动位置。
+  const x = pill.offset
+    ? Math.round((pill.offset.x * (frame.width - width)) / Math.max(1, frame.width - pill.width))
+    : origin.startsWith("right")
+      ? frame.width - width
+      : 0;
+  const y = pill.offset
+    ? Math.round((pill.offset.y * (frame.height - h)) / Math.max(1, frame.height - pill.height))
+    : origin.endsWith("bottom")
+      ? frame.height - h
+      : 0;
   const radius = pill.height * (0.5 + (quick ? 0.1 : 0.175) * progress);
 
   return { x, y, width, height: h, radius };

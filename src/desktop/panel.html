@@ -22,7 +22,10 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body, p, h2 { margin: 0; }
-    body { width: 100vw; height: 100vh; overflow: hidden; background: #101114; }
+    body { width: 100vw; height: 100vh; overflow: hidden; clip-path: var(--outline, inset(50%)); }
+    body::before { content: ""; position: absolute; inset: 0; background: #101114; }
+    header { user-select: none; touch-action: none; cursor: grab; }
+    header.dragging { cursor: grabbing; }
     #shell { position: absolute; inset: 0 0 auto; opacity: 0; }
     body.bottom #shell { inset: auto 0 0; }
     #echo {
@@ -98,6 +101,13 @@
         linear-gradient(135deg, #68f2ef 10%, #4c76ee 58%, #f4b8f5);
       box-shadow: inset -2px -2px 5px #28408d50, 0 0 14px #6787ff40;
     }
+    :root[data-family]:not([data-family="arc"]) .orb {
+      border-radius: 0;
+      background: var(--model-icon) center / contain no-repeat;
+      box-shadow: none;
+    }
+    :root[data-family]:not([data-family="arc"]) header .orb { width: 31px; height: 31px; }
+    :root[data-family]:not([data-family="arc"]) :is(.quick header, #echo) .orb { width: 24px; height: 24px; }
     .brand { display: grid; gap: 0; margin-left: 3px; min-width: 0; flex: 1; line-height: 1.3; }
     strong { font-size: 16px; font-weight: 660; letter-spacing: -.3px; }
     small, #status, #scope, .toggle, .hint { color: var(--muted); font-size: 13px; }
@@ -179,7 +189,7 @@
       padding: 17px;
       overflow: auto;
     }
-    dialog::backdrop { background: #050508bc; }
+    dialog::backdrop { background: #050508bc; clip-path: var(--outline); }
     dialog h2 { font-size: 16px; margin-bottom: 3px; }
     #historyChoice { margin: 9px 0; color: var(--ink); }
     #details {

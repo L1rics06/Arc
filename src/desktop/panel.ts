@@ -49,7 +49,7 @@ export function panelActions(
   token: string,
   select: (id: string) => void,
   navigate?: (
-    action: "expand" | "collapse" | "ready" | "shape" | "dismiss",
+    action: "expand" | "collapse" | "ready" | "shape" | "dismiss" | "drag",
     value: unknown,
   ) => void,
   loadGlyphs?: (text: string) => void,
@@ -99,6 +99,7 @@ export function panelActions(
         }
         break;
       case "expand":
+      case "drag":
       case "ready":
       case "shape":
       case "dismiss":

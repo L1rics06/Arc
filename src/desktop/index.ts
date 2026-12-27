@@ -11,7 +11,8 @@ import { createDock } from "./dock";
 import { focusView } from "./focus";
 import { windowFonts } from "./fonts";
 import { BrowserWindow, events, GlobalShortcut, Screen, Tray, Utils } from "./host";
-import { contour, type Point, place } from "./layout";
+import { aroundPill, contour, fitQuick, type Point, place } from "./layout";
+import { displayAt, windowDrag } from "./move";
 import { asciiScript, panelActions, panelHtml, panelLabels, renderer } from "./panel";
 import { roundWindow } from "./shape";
 import { createTools } from "./tools";
@@ -81,20 +82,20 @@ function focus(win: BrowserWindow) {
 
 /** 快捷框按最大阅读高度选边。其后只调整可见区域，避免确认或回填截图时突然翻到指针另一侧。 */
 function layout() {
-  const point = cursor;
-  const screen =
-    (quick &&
-      point &&
-      Screen.getAllDisplays().find(
-        ({ bounds: b }) =>
-          point.x >= b.x && point.y >= b.y && point.x < b.x + b.width && point.y < b.y + b.height,
-      )) ||
-    Screen.getPrimaryDisplay();
+  const anchor = dock?.position();
+  const point = quick ? cursor : anchor;
+  const screen = displayAt(point);
   const scale = screen.scaleFactor || 1;
   const work = screen.workArea;
   const size = quick ? { width: 398, height: 428 } : { width: 458, height: 576 };
-  const frame = place(work, size, quick ? point : undefined, scale);
-  const pill = place(work, { width: 116, height: 40 }, undefined, scale);
+  const initial = place(work, size, quick ? point : undefined, scale);
+  const box = !quick && anchor ? anchor : place(work, { width: 116, height: 40 }, undefined, scale);
+  const frame = quick ? initial : aroundPill(work, initial, box);
+  const pill = {
+    width: box.width,
+    height: box.height,
+    offset: quick ? undefined : { x: box.x - frame.x, y: box.y - frame.y },
+  };
   const origin =
     quick && point
       ? (frame.x < point.x ? "right" : "left") + " " + (frame.y < point.y ? "bottom" : "top")
@@ -136,7 +137,8 @@ function resize(win: BrowserWindow, reset = false) {
     full,
     height,
     origin,
-    pill: { width: pill.width, height: pill.height },
+    pill,
+    size: { width: frame.width, height: frame.height },
     revision: ++revision,
   };
   win.webview.executeJavascript("window.arcMode(" + JSON.stringify(mode) + "," + reset + ")");
@@ -256,13 +258,15 @@ function navigate(win: BrowserWindow, action: string, value: unknown) {
       clip(win, surface, step.height);
     }
   } else if (action === "collapse" && value === revision && closing) {
+    // Windows 宿主销毁原生容器与异步移除 WebView 存在竞态。收起只隐藏同一个编辑器，退出时释放。
+    win.hide();
+    surface = undefined;
     if (closing === "switch") {
-      win.hide();
-      surface = undefined;
       present(win);
     } else {
+      closing = undefined;
+      session.closePanel();
       dock?.show(dockEnabled);
-      win.close();
     }
   }
 }
@@ -276,19 +280,26 @@ function show(nearCursor = false) {
   quick = nearCursor;
   reading = false;
   cursor = quick ? Screen.getCursorScreenPoint() : undefined;
-  if (panel) {
-    present(panel);
-    return;
-  }
-
   // 用户可在面板外完成首次设置。只在会话为空时发现新凭据，已有对话保留原服务。
   const view = session.snapshot();
-  if (waitingForKey && !view.history.length && !view.running && !view.draft && !view.preview) {
+  if (
+    waitingForKey &&
+    !surface &&
+    !view.history.length &&
+    !view.running &&
+    !view.draft &&
+    !view.preview
+  ) {
     const saved = savedDeepSeekKey();
     const next = saved && configuredModel(process.env, () => saved);
     if (next && session.useModel(next)) {
       waitingForKey = false;
     }
+  }
+
+  if (panel) {
+    present(panel);
+    return;
   }
 
   const token = crypto.randomUUID().replaceAll("-", "");
@@ -297,7 +308,7 @@ function show(nearCursor = false) {
     title: "Arc",
     html: panelHtml(token),
     sandbox: true,
-    frame: initial.frame,
+    frame: { ...initial.frame },
     titleBarStyle: "hidden",
     transparent: true,
     hidden: true,
@@ -313,15 +324,57 @@ function show(nearCursor = false) {
   const dom = "dom-ready-" + win.webview.id;
   const channel = "host-message-" + win.webview.id;
   const fonts = windowFonts((js) => win.webview.executeJavascript(js));
+  const drag = windowDrag(win);
   const handle = panelActions(
     session,
     token,
     (id) => void selectArea(win, id),
-    (action, value) => navigate(win, action, value),
+    (action, value) => {
+      if (action !== "drag") {
+        navigate(win, action, value);
+        return;
+      }
+      if (!surface || closing) {
+        return;
+      }
+
+      const { frame, pill, origin, quick } = surface;
+      const region = contour(frame, pill, origin, quick, targetHeight);
+      const moved = drag(value, region);
+      if (!moved) {
+        return;
+      }
+      frame.x = moved.x;
+      frame.y = moved.y;
+      if (value !== "end") {
+        return;
+      }
+
+      if (quick) {
+        const fit = fitQuick(moved.work, frame, moved.box, origin);
+        if (sameFrame(frame, fit.frame) && fit.origin === origin) {
+          return;
+        }
+        surface.frame = fit.frame;
+        surface.origin = fit.origin;
+        win.setPosition(fit.frame.x, fit.frame.y);
+        clip(win, surface, targetHeight);
+      } else {
+        // 主面板随手移动后，收起到它的新右下角。快捷框独立移动。
+        dock?.pin({
+          x: frame.x + frame.width - pill.width,
+          y: frame.y + frame.height - pill.height,
+        });
+        pill.offset = { x: frame.width - pill.width, y: frame.height - pill.height };
+      }
+      targetHeight = 0;
+      resize(win);
+    },
     fonts,
   );
   const message = (event: { data: { detail: unknown } }) => {
-    if (win === panel && !selection && !exiting) {
+    // 隐藏期间拒绝迟到的交互。首次就绪消息仍需要进入，以完成首次展示。
+    if (win === panel && (!ready || surface) && !selection && !exiting) {
       handle(event.data.detail);
     }
   };
@@ -444,6 +497,7 @@ function menu() {
   const quiet = dock?.isQuiet();
   tray.setMenu([
     { type: "normal", label: "展开 Arc", action: "open" },
+    { type: "normal", label: "移回右下角", action: "reset-position" },
     { type: "normal", label: "设置 DeepSeek…", action: "deepseek" },
     {
       type: "normal",
@@ -451,7 +505,7 @@ function menu() {
       action: quiet ? "resume" : "bubble",
       enabled: quiet || !!dock?.canPreview(),
     },
-    { type: "normal", label: dockEnabled ? "隐藏右下角胶囊" : "显示右下角胶囊", action: "dock" },
+    { type: "normal", label: dockEnabled ? "隐藏胶囊" : "显示胶囊", action: "dock" },
     { type: "normal", label: installed ? "停用截图插件" : "启用截图插件", action: "capture" },
     { type: "normal", label: "演示会议草稿（合成）", action: "demo" },
     { type: "normal", label: "退出 Arc", action: "quit" },
@@ -467,6 +521,12 @@ if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
   tray.on("tray-clicked", (event) => {
     const { action } = (event as { data: { action: string } }).data;
     switch (action) {
+      case "reset-position":
+        dock?.pin();
+        if (panel && surface && !quick) {
+          present(panel);
+        }
+        break;
       case "bubble":
         dock?.preview();
         break;
@@ -481,7 +541,7 @@ if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
         break;
       case "dock":
         dockEnabled = !dockEnabled;
-        dock?.show(dockEnabled && (!panel || quick) && !selection);
+        dock?.show(dockEnabled && (!surface || quick) && !selection);
         menu();
         break;
       case "capture":

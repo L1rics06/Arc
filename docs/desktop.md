@@ -22,26 +22,32 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 
 | 入口 | 展示什么 | 用户怎样切换 |
 | --- | --- | --- |
-| 右下角胶囊 | 只展示 Arc 标记和回答状态，不显示问题正文 | 点击展开主面板，收起后回到工作区右下角 |
+| 胶囊 | 展示当前模型图标、Arc 名称或回答状态，不显示问题正文 | 单击展开，拖动换位置，收起后回到拖动位置 |
 | 主面板 | 最近八轮问答、选区、后台处理开关和工具 | 用顶部加号开始新对话，向下箭头收起 |
 | 鼠标旁快捷框 | 优先展示输入和工具，核对发送范围或阅读回答时加高 | 展开按钮转入主面板，保留草稿、题图与在途请求 |
 | 主动搭话预览 | 从胶囊原地展开一条本地示例 | 右键胶囊或点托盘「预览主动搭话气泡」，点「聊聊」打开同一会话 |
 
 气泡不自动发送内容。鼠标移出且焦点离开后，12 秒无人操作就收起。点右上角关闭只收起本次，点「安静 30 分钟」暂停气泡，可在托盘提前结束安静时段。安静设置只在本次进程内生效，不影响手动提问。胶囊隐藏或模型作答时不显示预览。真实主动互动的触发条件、观察授权和用户画像仍在后续阶段。
 
-外观借鉴 Apple 的[实时活动指南](https://developer.apple.com/cn/design/human-interface-guidelines/live-activities)与 [WWDC 设计讲解](https://developer.apple.com/videos/play/wwdc2023/10194/)。静止时只用小面积显示状态，只有回答中才播放节奏动画。主面板从右下角展开，快捷框从鼠标所在一侧出现。系统要求减少动态效果时直接切换。未来桌宠渲染器可以替换胶囊外观，现阶段未引入 Live2D。
+按住胶囊或标题栏拖动，移动达到 4 个 CSS 像素后松手不会触发点击。拖动主面板后，胶囊会停在面板右下角。位置仅保留到退出 Arc，可从托盘选择「移回右下角」。快捷框独立移动，再按快捷键跟随鼠标。
+
+胶囊、主动搭话、主面板与快捷框按[型号匹配](../src/desktop/model-icon.ts)同一套本地 SVG，支持 DeepSeek、GLM、GPT、Claude、Gemini、通义千问等 19 个系列。无法识别时显示 Arc 光球。图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，随包附带 [MIT 许可](../licenses/lobe-icons.txt)。图标匹配不会调用服务，也不代表已接入该系列的模型接口。
+
+外观借鉴 Apple 的[实时活动指南](https://developer.apple.com/cn/design/human-interface-guidelines/live-activities)与 [WWDC 设计讲解](https://developer.apple.com/videos/play/wwdc2023/10194/)。静止时只用小面积显示状态，只有回答中才播放节奏动画。主面板从胶囊当前位置展开，快捷框从鼠标所在一侧出现。系统要求减少动态效果时直接切换。未来桌宠渲染器可以替换胶囊外观，现阶段未引入 Live2D。
 
 ## 清晰度和动效
 
 [启动入口](../src/desktop/dpi.ts)在创建托盘前设置 Windows [按显示器感知 DPI](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setprocessdpiawarenesscontext)。窗口和点击区域按物理像素计算，页面用 WebView2 的实际像素比换算高度，保留系统的文字大小设置。字体采用随包附带的 [Noto Sans SC 可变字体](https://fontsource.org/fonts/noto-sans-sc)，由[宿主](../src/desktop/fonts.ts)按需装入本地分片。许可证随包放在 `Resources/app/fonts/LICENSE`。无需联网取字，字库未覆盖的符号仍由系统补齐。
 
-[展开和收起](../src/desktop/motion.ts)参考 Apple 的[弹簧动画讲解](https://developer.apple.com/videos/play/wwdc2023/10158/)。主面板固定右下角，原生裁剪与页面显示共用一个高度，切换方向时保留位置和速度。快捷框按最大阅读高度选边，进入确认、退回编辑或回填截图时沿同一侧伸缩。快速收起再唤起时，旧的收起回调不能关闭新面板。
+[展开和收起](../src/desktop/motion.ts)参考 Apple 的[弹簧动画讲解](https://developer.apple.com/videos/play/wwdc2023/10158/)。[可见轮廓](../src/desktop/outline.ts)和原生窗口共用同一组物理坐标。原生区域在圆角留出混色空间，WebView2 负责抗锯齿，胶囊的悬停、按下和静止背景共用轮廓。切换方向时保留位置和速度。快捷框按最大阅读高度选边，拖到工作区边缘后重新选边。快速收起再唤起时，旧的收起回调不能关闭新面板。
 
 ## 运行边界
 
 [宿主](../src/desktop/index.ts)负责托盘、窗口和全局快捷键。[胶囊](../src/desktop/dock.ts)独立于交互窗口。主面板和快捷框共享编辑器，避免重复提交。[窗口布局](../src/desktop/layout.ts)按工作区、光标位置和显示缩放决定弹出方向。[截图工具](../src/plugins/screenshot.ts)由 Cordis 管理装卸，停用时撤销在途选区。会议演示从独立的打包文件按需加载。
 
 Windows 面板在 DOM 就绪和重开时，将焦点交给当前前台窗口的 WebView2 容器，再聚焦输入框。[平台实现](../src/desktop/focus.ts)针对 Electrobun 1.18.1 和 Windows x64。升级宿主后要复核首次唤起、窗口重建和键盘输入。
+
+首次展开时创建编辑器，之后收起会隐藏它，退出 Arc 时释放。这样避开了 Windows 销毁容器与宿主异步移除 WebView 的竞态，代价是使用后待机仍保留一个隐藏的编辑器。收起时仍会清除未发送图片和确认状态，按「关窗继续」设置决定是否中断请求。单纯切换入口会保留选区和草稿。
 
 ## 后续设计
 

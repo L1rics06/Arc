@@ -1,6 +1,8 @@
 import type { SessionView } from "../chat/contracts";
 import type { ToolView } from "../contracts";
 import { send } from "./bridge";
+import { draggable } from "./drag";
+import { showModelIcon } from "./model-icon";
 import { createMotion, type Surface } from "./motion";
 
 declare global {
@@ -22,6 +24,7 @@ const background = element("background") as HTMLInputElement;
 const include = element("include") as HTMLInputElement;
 const dialog = element("confirm") as HTMLDialogElement;
 const thread = element("thread");
+draggable(document.querySelector("header")!);
 let image: string | undefined;
 let sequence = -1;
 let pending: number | undefined;
@@ -95,7 +98,9 @@ window.arcUpdate = (view, imageChanged) => {
     button.disabled = busy;
   }
   // 只有发送确认需要展示完整目的地，常驻标题和悬停提示不带服务地址。
-  element("target").textContent = view.target.split(" · ", 1)[0]!;
+  const model = view.target.split(" · ", 1)[0]!;
+  element("target").textContent = model;
+  showModelIcon(model);
   element("status").textContent = view.status;
 
   if (imageChanged) {

@@ -1,9 +1,13 @@
+import type { Anchor } from "./layout";
+import { drawOutline } from "./outline";
+
 export type Surface = {
+  size: { width: number; height: number };
   quick: boolean;
   full: boolean;
   origin: string;
   height: number;
-  pill: { width: number; height: number };
+  pill: Anchor;
   revision: number;
 };
 
@@ -49,6 +53,7 @@ export function createMotion(send: (action: string, value: unknown) => void) {
     const current = Math.round(spring.position);
     if (current !== lastHeight) {
       lastHeight = current;
+      const region = drawOutline(surface.size, pill, surface.origin, quick, current);
       const span = Math.max(
         1,
         (quick ? Math.min(height, pill.height * 3.7) : height) - pill.height,
@@ -62,6 +67,11 @@ export function createMotion(send: (action: string, value: unknown) => void) {
       const min = quick ? Math.min(height, pill.height * 3.7) : height * 0.36;
       shell.style.height =
         !quick && current === height ? "100%" : Math.max(current, min) / devicePixelRatio + "px";
+      if (!quick) {
+        shell.style.top = region.y / devicePixelRatio + "px";
+      } else {
+        shell.style.removeProperty("top");
+      }
       const reveal = quick
         ? (current / (innerHeight * devicePixelRatio) - 0.6) / 0.24
         : (progress - 0.54) / 0.46;
@@ -98,6 +108,10 @@ export function createMotion(send: (action: string, value: unknown) => void) {
       echo.hidden = next.quick;
       echo.style.width = next.pill.width / devicePixelRatio + "px";
       echo.style.height = next.pill.height / devicePixelRatio + "px";
+      echo.style.left =
+        (next.pill.offset?.x ?? next.size.width - next.pill.width) / devicePixelRatio + "px";
+      echo.style.top =
+        (next.pill.offset?.y ?? next.size.height - next.pill.height) / devicePixelRatio + "px";
       document.body.classList.toggle("bottom", next.origin.endsWith("bottom"));
       start();
     },
