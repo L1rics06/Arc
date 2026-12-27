@@ -6,7 +6,7 @@
 
 | 我想了解 | 入口 |
 | --- | --- |
-| 现在能跑什么 | [会议演示和任务接口](phase1.md) · [Windows 面板](desktop.md#run) |
+| 现在能跑什么 | [Windows 面板](desktop.md#run) · [文字、截图与连续对话](phase2.md) · [会议演示和任务接口](phase1.md) |
 | 如何评价 Arc 的行为 | [12 个使用场景](cases/interface-review.md) · [离线填写页（下载后用浏览器打开）](../output/arc-scenarios.html) |
 | 现有接口够用吗 | [陪伴与跨入口续问](cases/interface-analysis.md#companion) · [通知时间冲突](cases/interface-analysis.md#time) · [逐题对照](cases/interface-analysis.md#matrix) |
 | 日程改期后怎样恢复提醒 | [Data Core 首版与验证步骤](data-core.md) |

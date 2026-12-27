@@ -1,5 +1,16 @@
 export type Permission = "meeting.read" | "draft.propose";
 
+export interface ToolView {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: "crop";
+}
+
+/** 只返回待预览的选区，工具拿不到会话、模型或授权入口。 */
+export interface SelectionTool extends ToolView {
+  select(signal: AbortSignal): Promise<string | undefined>;
+}
+
 export interface Manifest {
   readonly id: string;
   readonly version: number;

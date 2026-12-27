@@ -1,0 +1,114 @@
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { ChatError, type Model, type Protocol } from "../chat/contracts";
+import { streamEvents } from "./sse";
+import { decodeEvent, requestBody } from "./wire";
+
+interface Connection {
+  readonly endpoint: string;
+  readonly model: string;
+  readonly token: string;
+  readonly protocol: Protocol;
+}
+
+/** 独立配置优先。未指定时只读取用户级 Claude Code 的 GLM Flash 配置，不混用不同来源的密钥。 */
+export function configuredModel(): Model | undefined {
+  try {
+    const { ARC_ENDPOINT, ARC_MODEL, ARC_API_KEY, ARC_PROTOCOL } = process.env;
+    if ([ARC_ENDPOINT, ARC_MODEL, ARC_API_KEY, ARC_PROTOCOL].some((v) => v !== undefined)) {
+      if (
+        !ARC_ENDPOINT ||
+        !ARC_MODEL ||
+        (ARC_PROTOCOL && !["openai", "messages"].includes(ARC_PROTOCOL))
+      ) {
+        return;
+      }
+      return connect({
+        endpoint: ARC_ENDPOINT,
+        model: ARC_MODEL,
+        token: ARC_API_KEY ?? "",
+        protocol: ARC_PROTOCOL === "openai" ? "openai" : "messages",
+      });
+    }
+
+    const path = join(homedir(), ".claude", "settings.json");
+    const { env } = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+    const model = env.ANTHROPIC_DEFAULT_HAIKU_MODEL.replace(/\[1m\]$/i, "");
+    if (!/^glm-[\d.]+-flash$/i.test(model) || !env.ANTHROPIC_AUTH_TOKEN) {
+      return;
+    }
+
+    return connect({
+      endpoint: env.ANTHROPIC_BASE_URL.replace(/\/$/, "") + "/v1/messages",
+      model,
+      token: env.ANTHROPIC_AUTH_TOKEN,
+      protocol: "messages",
+    });
+  } catch {
+    // 配置缺失或损坏时仍允许打开窗口和编辑草稿。
+    return;
+  }
+}
+
+/** 预览和实际发送使用同一份连接快照。拒绝重定向以免确认后换到另一个目的地。 */
+export function connect(config: Connection): Model {
+  const { model, token, protocol } = config;
+  const url = new URL(config.endpoint);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
+    (!local && !token) ||
+    typeof token !== "string" ||
+    !/^[a-zA-Z0-9_.:/-]{1,100}$/.test(model)
+  ) {
+    throw new Error("模型配置无效");
+  }
+
+  return Object.freeze<Model>({
+    target: model + " · " + url.origin,
+    async *generate(messages, signal) {
+      const headers = new Headers({
+        "content-type": "application/json",
+        accept: "text/event-stream",
+      });
+      if (token) {
+        headers.set("authorization", "Bearer " + token);
+      }
+      if (protocol === "messages") {
+        headers.set("anthropic-version", "2023-06-01");
+      }
+
+      const life = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+      life.throwIfAborted();
+      const response = await fetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(requestBody(protocol, model, messages)),
+        signal: life,
+        redirect: "error",
+      });
+      if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        throw new ChatError("模型请求失败（HTTP " + response.status + "），请检查配置或稍后重试。");
+      }
+
+      for await (const data of streamEvents(response.body, life)) {
+        const event = decodeEvent(protocol, data);
+        if (event.text) {
+          yield event.text;
+        }
+        if (event.done) {
+          return;
+        }
+      }
+
+      // 断流前的半段文字不能当作完整回答进入下一轮。
+      throw new ChatError("回答意外中断，请重试。");
+    },
+  });
+}

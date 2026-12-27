@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-ARC_NONCE'">
+  <style>
+    body { margin: 0; overflow: hidden; }
+    button {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      box-sizing: border-box;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 50vh;
+      background: #0b0b0efc;
+      color: #f7f7fc;
+      border: 1px solid #ffffff35;
+      font: 600 13px "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      cursor: pointer;
+    }
+    button:hover { background: #1b1c22; }
+    button:focus-visible { outline: 2px solid #9acbff; outline-offset: -3px; }
+    i {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 34%, #fff 1%, #c6ecff 11%, transparent 39%),
+        radial-gradient(ellipse at 66% 82%, #c799ff, transparent 44%),
+        linear-gradient(135deg, #68f2ef 10%, #4c76ee 58%, #f4b8f5);
+      box-shadow: 0 0 10px #6787ff56;
+    }
+    b { display: flex; align-items: center; gap: 2px; height: 16px; }
+    em { width: 3px; height: 3px; border-radius: 5px; background: #9aa1ae; }
+    .ready em { background: #9cdbff; }
+    .busy em { height: 12px; background: #94cbff; }
+    @media (prefers-reduced-motion: no-preference) {
+      i { transition: transform .24s cubic-bezier(.2,.9,.3,1.4); }
+      button:hover i { transform: scale(1.14); }
+      button:active i { transform: scale(.88); }
+      .busy em { animation: level .55s ease-in-out infinite alternate; }
+      .busy em:nth-child(2) { animation-delay: -.3s; }
+      .busy em:nth-child(3) { animation-delay: -.15s; }
+      @keyframes level { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+    }
+  </style>
+</head>
+<body>
+  <button id="dock" aria-label="展开 Arc" title="展开 Arc">
+    <i></i><span>Arc</span><b><em></em><em></em><em></em></b>
+  </button>
+  <script nonce="ARC_NONCE">
+    const token = document.currentScript.nonce;
+    const dock = document.getElementById("dock");
+    window.arcState = (mode) => {
+      dock.className = mode;
+      dock.querySelector("span").textContent = mode === "ready" ? "\u5df2\u56de\u7b54" : mode === "busy" ? "\u56de\u7b54\u4e2d" : "Arc";
+    };
+
+    dock.onclick = () => {
+      window.__electrobunEventBridge.postMessage(JSON.stringify({
+        id: "webviewEvent",
+        type: "message",
+        payload: {
+          id: window.__electrobunWebviewId,
+          eventName: "host-message",
+          detail: JSON.stringify({ token, action: "expand" }),
+        },
+      }));
+    };
+  </script>
+</body>
+</html>

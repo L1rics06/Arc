@@ -3,4 +3,4 @@ export { BrowserWindow } from "../../node_modules/electrobun/dist/api/bun/core/B
 export { Tray } from "../../node_modules/electrobun/dist/api/bun/core/Tray";
 export * as Utils from "../../node_modules/electrobun/dist/api/bun/core/Utils";
 export { default as events } from "../../node_modules/electrobun/dist/api/bun/events/eventEmitter";
-export { GlobalShortcut } from "../../node_modules/electrobun/dist/api/bun/proc/native";
+export { GlobalShortcut, Screen } from "../../node_modules/electrobun/dist/api/bun/proc/native";

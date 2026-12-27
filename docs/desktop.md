@@ -16,11 +16,21 @@ bun run build
 Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./.lab/release/Arc/bin -WindowStyle Hidden
 ```
 
-按 **Ctrl + Alt + F9** 打开面板，直接输入即可。托盘菜单里可以单独运行“演示会议草稿（合成）”。选择“退出 Arc”关闭程序并释放快捷键。
+点击右下角胶囊展开主面板，按 **Ctrl + Alt + F9** 在鼠标附近提问。Esc 收起面板，预览时先退回编辑。托盘菜单可隐藏胶囊、开关截图插件或运行合成会议演示。选择“退出 Arc”释放快捷键。模型配置、截图范围和对话保留见 [Phase 2](phase2.md)。
+
+## 两个入口共用的交互
+
+| 入口 | 展示什么 | 用户怎样切换 |
+| --- | --- | --- |
+| 右下角胶囊 | 只展示 Arc 标记和回答状态，不显示问题正文 | 点击展开主面板，收起后回到工作区右下角 |
+| 主面板 | 最近八轮问答、选区、后台处理开关和工具 | 用顶部加号开始新对话，向下箭头收起 |
+| 鼠标旁快捷框 | 优先展示输入和工具，核对发送范围或阅读回答时加高 | 展开按钮转入主面板，保留草稿、题图与在途请求 |
+
+外观借鉴 Apple 的[实时活动指南](https://developer.apple.com/cn/design/human-interface-guidelines/live-activities)与 [WWDC 设计讲解](https://developer.apple.com/videos/play/wwdc2023/10194/)。静止时只用小面积显示状态，只有回答中才播放节奏动画。主面板从右下角展开，快捷框从鼠标所在一侧出现。系统要求减少动态效果时直接切换。未来桌宠渲染器可以替换胶囊外观，现阶段未引入 Live2D。
 
 ## 运行边界
 
-[宿主](../src/desktop/index.ts)负责托盘、窗口和全局快捷键。关闭窗口会清空输入，托盘继续运行。当前面板不会提交文本。会议演示从独立的打包文件按需加载。
+[宿主](../src/desktop/index.ts)负责托盘、窗口和全局快捷键。[胶囊](../src/desktop/dock.ts)独立于交互窗口。主面板和快捷框共享编辑器，避免重复提交。[窗口布局](../src/desktop/layout.ts)按工作区、光标位置和显示缩放决定弹出方向。[截图工具](../src/plugins/screenshot.ts)由 Cordis 管理装卸，停用时撤销在途选区。会议演示从独立的打包文件按需加载。
 
 Windows 面板在 DOM 就绪和重开时，将焦点交给当前前台窗口的 WebView2 容器，再聚焦输入框。[平台实现](../src/desktop/focus.ts)针对 Electrobun 1.18.1 和 Windows x64。升级宿主后要复核首次唤起、窗口重建和键盘输入。
 

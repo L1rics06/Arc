@@ -13,14 +13,23 @@ src/
 ├── demo.ts          会议演示入口，连接规划、授权和执行
 ├── demo-data.ts     从合成草稿确认日程，演示改期和提醒恢复
 ├── contracts.ts     请求、计划、会议、插件接口等公共类型
-├── agent.ts         Agent Core，当前按结构化意图匹配能力
+├── agent.ts         合成会议演示的结构化能力规划器
+├── chat/            问答会话、预览、取消与 Agent 文字回答
+├── providers/       模型连接、多模态编码和流式事件解析
 ├── runtime/         Runtime Core，负责授权核验、任务和资源
 ├── data/            Data Core，保存日程、历史和待核对的投递
-├── plugins/         内置会议插件 v1 和 v2
-└── desktop/         Windows 托盘、快捷键、窗口和焦点
+├── plugins/         内置会议插件 v1 和 v2、截图工具
+└── desktop/         Windows 托盘、胶囊、快捷框、工具装卸和焦点
 ```
 
 仓库根目录还有 [tests](../tests/) 用于回归，[scripts](../scripts/) 用于解包。
+
+## 一次提问如何到达模型
+
+1. [桌面宿主](../src/desktop/index.ts)按用户选择展示主面板或快捷框。[沙箱页面](../src/desktop/client.ts)通过[受限消息](../src/desktop/panel.ts)提交文字或请求工具，无法指定模型地址、凭据和历史内容。
+2. [工具管理](../src/desktop/tools.ts)按 Cordis 实例挂载截图插件。只有用户点击才调用[本地选区](../src/desktop/capture.ts)。切换入口保留草稿和选区，关闭面板释放未发送图片。
+3. [会话](../src/chat/session.ts)冻结实际发送内容，用户删减历史时换一个预览编号。确认后，[问答 Agent](../src/chat/agent.ts)调用[适配器](../src/providers/model.ts)，把文字流传回应用。只有完整问答才进入本次会话历史。
+4. 主体收起后，[胶囊](../src/desktop/dock.ts)只接收状态。再次唤起时由会话先交付最新快照。聊天不写入 Data Core，模型输出没有工具执行权。
 
 ## 一条会议请求怎样变成草稿
 
@@ -64,8 +73,8 @@ sequenceDiagram
 | 新增内置能力 | [插件](../src/plugins/)和[受信注册表](../src/runtime/builtins.ts) | 插件依赖公开契约。现有事件仅支持会议，增加其他业务时要先定义输入、输出和权限 |
 | 调整取消、恢复或换版 | [任务](../src/runtime/tasks.ts)、[生命周期](../src/runtime/lifecycle.ts)、[版本](../src/runtime/versions.ts) | 任务按实例代次隔离，候选先[预检](../src/runtime/preflight.ts)。用[并发测试](../tests/versions.test.ts)验证迟到回调 |
 
-## 待评审的接口
+## 已确认的目标接口
 
 [RFC 003 第二版](rfcs/003-application.md)依据[首轮场景评议](cases/interface-analysis.md)展示目标调用路径。界面通过 `AppSession` 连接应用，受信宿主通过 [`onTrigger`](rfcs/003-application.md#trigger) 提交事件，应用通过 Runtime 的 [`availability`](rfcs/003-application.md#availability) 查询可用时段。只有受信服务可以按范围访问 Data Core。
 
-当前仍是演示入口直接调用运行时，由运行时调用规划器。上述接口尚未实现，Phase 2 未启动。
+Phase 2 首轮实现会话提交、预览、确认、取消和订阅。会议演示仍由运行时调用规划器。`onTrigger`、`availability` 与聊天工具执行尚未接入。

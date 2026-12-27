@@ -1,60 +1,113 @@
-export const html = `<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8">
-    <style>
-      body {
-        margin: 26px;
-        background: #152124;
-        color: #f4f5ee;
-        font: 14px "Microsoft YaHei", sans-serif;
+import { readFileSync } from "node:fs";
+import type { SessionView } from "../chat/contracts";
+import type { ChatSession } from "../chat/session";
+import template from "./panel.html" with { type: "text" };
+
+/** Windows 宿主按单字节扩宽脚本。按 UTF-16 码元转义，保留中文与代理对。 */
+export function asciiScript(script: string) {
+  return script.replace(
+    /[^\x00-\x7f]/g,
+    (unit) => "\\u" + unit.charCodeAt(0).toString(16).padStart(4, "0"),
+  );
+}
+
+/** 内联本地构建的客户端，只有本窗口脚本可以发送带随机标识的事件。 */
+export function panelHtml(
+  token: string,
+  client = readFileSync("../Resources/app/panel.js", "utf8"),
+) {
+  // Bun 按 text 导入原文，类型声明仍会把 .html 识别为 HTMLBundle。
+  return String(template)
+    .replace(/[^\x00-\x7f]/gu, (point) => "&#" + point.codePointAt(0) + ";")
+    .replaceAll("ARC_NONCE", token)
+    .replace("/* PANEL_SCRIPT */", () => asciiScript(client));
+}
+
+/** 大图仅在选区变更时跨过窗口边界，确认对话框复用已预览的图。 */
+export function renderer(execute: (js: string) => void) {
+  let previous: string | undefined;
+  return (view: SessionView) => {
+    const changed = previous !== view.image;
+    previous = view.image;
+    const json = JSON.stringify(view, function (key, value) {
+      if (key === "image" && (!changed || this !== view)) {
+        return undefined;
       }
+      return value;
+    });
+    execute("window.arcUpdate(" + asciiScript(json) + "," + changed + ")");
+  };
+}
 
-      header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 18px;
-      }
+/** 严格限定窗口命令。目的地、历史与图片均由宿主持有，窗口只能确认已展示的预览。 */
+export function panelActions(
+  session: ChatSession,
+  token: string,
+  select: (id: string) => void,
+  navigate?: (action: "expand" | "collapse") => void,
+) {
+  return (payload: unknown) => {
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
+    const cmd = payload as Record<string, unknown>;
+    if (cmd.token !== token) {
+      return;
+    }
 
-      strong {
-        font: 600 23px "Segoe UI";
-      }
-
-      span {
-        color: #93dfbe;
-        font-size: 13px;
-      }
-
-      input {
-        background: #203235;
-        border: 1px solid #526a67;
-        border-radius: 10px;
-        padding: 14px;
-        box-sizing: border-box;
-        width: 100%;
-        font: 16px "Microsoft YaHei";
-        color: inherit;
-      }
-
-      input:focus {
-        outline: 2px solid #93dfbe;
-      }
-
-      p {
-        color: #b0c4bf;
-        font-size: 12px;
-      }
-    </style>
-  </head>
-
-  <body>
-    <header>
-      <strong>Arc</strong>
-      <span>●　快捷面板</span>
-    </header>
-
-    <input autofocus placeholder="试试输入文字" aria-label="输入文本" autocomplete="off">
-    <p>Ctrl + Alt + F9 唤起　·　尚未连接模型，关闭后清空输入</p>
-  </body>
-</html>`;
+    const { action, value } = cmd;
+    switch (action) {
+      case "submit":
+      case "draft":
+        if (typeof value === "string") {
+          if (action === "submit") {
+            session.submit(value);
+          } else {
+            session.edit(value);
+          }
+        }
+        break;
+      case "include":
+      case "exclude":
+        if (typeof value === "number") {
+          session.revise(value, action === "include");
+        }
+        break;
+      case "confirm":
+      case "reject":
+        if (typeof value === "number") {
+          void session.decide(value, action === "confirm");
+        }
+        break;
+      case "stop":
+        if (typeof value === "number") {
+          session.cancel(value);
+        }
+        break;
+      case "background":
+        if (typeof value === "boolean") {
+          session.setBackground(value);
+        }
+        break;
+      case "expand":
+      case "collapse":
+        navigate?.(action);
+        break;
+      case "tool":
+        if (
+          typeof value === "string" &&
+          !session.snapshot().running &&
+          !session.snapshot().preview
+        ) {
+          select(value);
+        }
+        break;
+      case "remove":
+        session.attach();
+        break;
+      case "reset":
+        session.reset();
+        break;
+    }
+  };
+}
