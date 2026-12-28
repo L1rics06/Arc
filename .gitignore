@@ -5,3 +5,9 @@ artifacts/
 native/target/
 *.sqlite*
 .env*
+
+# 本地开发资料与验证输出
+/AGENTS.md
+/README.local.md
+/docs/
+/output/
