@@ -1,0 +1,2272 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://l1rics06.github.io/Arc/rfcs/006-agent-loop/">
+      
+      
+        <link rel="prev" href="../005-agent-core/">
+      
+      
+        <link rel="next" href="../../cases/interface-review/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.22">
+    
+    
+      
+        <title>006 · 决策循环 - Arc Wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.84d31ad4.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../style.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rfc-006-agent-core-的一次决定和一次自我改进" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Arc Wiki" class="md-header__button md-logo" aria-label="Arc Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.11 1.75C9.3 1.25 10.62 1 12 1c6.08 0 11 4.92 11 11s-4.92 11-11 11S1 18.08 1 12c0-1.38.25-2.7.72-3.92a4.5 4.5 0 0 0 1.73 1.1C3.16 10.07 3 11 3 12a9 9 0 0 0 9 9 9 9 0 0 0 9-9 9 9 0 0 0-9-9c-1 0-1.93.16-2.82.45-.22-.62-.57-1.21-1.07-1.7M4.93 2.93a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2c0-1.11.89-2 2-2M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Arc Wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              006 · 决策循环
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo"  aria-label="深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/L1rics06/Arc" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    L1rics06/Arc
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Arc Wiki" class="md-nav__button md-logo" aria-label="Arc Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.11 1.75C9.3 1.25 10.62 1 12 1c6.08 0 11 4.92 11 11s-4.92 11-11 11S1 18.08 1 12c0-1.38.25-2.7.72-3.92a4.5 4.5 0 0 0 1.73 1.1C3.16 10.07 3 11 3 12a9 9 0 0 0 9 9 9 9 0 0 0 9-9 9 9 0 0 0-9-9c-1 0-1.93.16-2.82.45-.22-.62-.57-1.21-1.07-1.7M4.93 2.93a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2c0-1.11.89-2 2-2M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5"/></svg>
+
+    </a>
+    Arc Wiki
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/L1rics06/Arc" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    L1rics06/Arc
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    首页
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    开始使用
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            开始使用
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/product/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    产品与场景
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Windows 桌面
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    对话、截图与模型
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    离线会议演示
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    开发指南
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            开发指南
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    参与开发
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    程序结构
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    桌面工具插件
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    能力选择
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    动态运行时
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/data-core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    日程与数据
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/trust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    权限边界
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    记忆与学习
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            记忆与学习
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    长期记忆
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    自进化
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    改进评估
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    设计规范
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            设计规范
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../001-evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    001 · 澄清与纠错
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../002-scopes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    002 · 任务作用域
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../003-application/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    003 · 应用层
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../004-capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    004 · 插件与能力
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../005-agent-core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    005 · Agent Core
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    006 · 决策循环
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    006 · 决策循环
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-p21-应用推进任务agent-每次决定一步" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. P21 · 应用推进任务，Agent 每次决定一步
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. P21 · 应用推进任务，Agent 每次决定一步">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#谁保留什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      谁保留什么
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-p22-每一步给-llm-看什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. P22 · 每一步给 LLM 看什么
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. P22 · 每一步给 LLM 看什么">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#先限制输入再由策略挑选" class="md-nav__link">
+    <span class="md-ellipsis">
+      先限制输入，再由策略挑选
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-p21p22-模块接口" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. P21、P22 · 模块接口
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. P21、P22 · 模块接口">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#如何接在一起" class="md-nav__link">
+    <span class="md-ellipsis">
+      如何接在一起
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-三次交互走查" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 三次交互走查
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 三次交互走查">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-那这两支选哪支" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 “那这两支选哪支？”
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-把明天下午的评审做成草稿" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 “把明天下午的评审做成草稿”
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-主动问你接下来想拿-rust-做什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 主动问“你接下来想拿 Rust 做什么？”
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-p23-llm-怎样改进某一个阶段" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. P23 · LLM 怎样改进某一个阶段
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. P23 · LLM 怎样改进某一个阶段">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-从用户纠正定位最早的错误" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 从用户纠正定位最早的错误
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-反思阶段可使用的接口" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 反思阶段可使用的接口
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-一个具体的版本差异" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 一个具体的版本差异
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54-如何推广到别的阶段" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 如何推广到别的阶段
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-验证计划与实现顺序" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 验证计划与实现顺序
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    案例与评审
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            案例与评审
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/interface-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    交互场景题
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/interface-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    场景分析
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/clarification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    追问与纠正
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/project-preference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    项目偏好
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/qq-reminder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    QQ 提醒
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/data-core-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    数据层早期评审
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    项目方向
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            项目方向
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    开发路线
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    决策记录
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-p21-应用推进任务agent-每次决定一步" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. P21 · 应用推进任务，Agent 每次决定一步
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. P21 · 应用推进任务，Agent 每次决定一步">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#谁保留什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      谁保留什么
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-p22-每一步给-llm-看什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. P22 · 每一步给 LLM 看什么
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. P22 · 每一步给 LLM 看什么">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#先限制输入再由策略挑选" class="md-nav__link">
+    <span class="md-ellipsis">
+      先限制输入，再由策略挑选
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-p21p22-模块接口" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. P21、P22 · 模块接口
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. P21、P22 · 模块接口">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#如何接在一起" class="md-nav__link">
+    <span class="md-ellipsis">
+      如何接在一起
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-三次交互走查" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 三次交互走查
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 三次交互走查">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-那这两支选哪支" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 “那这两支选哪支？”
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-把明天下午的评审做成草稿" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 “把明天下午的评审做成草稿”
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-主动问你接下来想拿-rust-做什么" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 主动问“你接下来想拿 Rust 做什么？”
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-p23-llm-怎样改进某一个阶段" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. P23 · LLM 怎样改进某一个阶段
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. P23 · LLM 怎样改进某一个阶段">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-从用户纠正定位最早的错误" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 从用户纠正定位最早的错误
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-反思阶段可使用的接口" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 反思阶段可使用的接口
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-一个具体的版本差异" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 一个具体的版本差异
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54-如何推广到别的阶段" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 如何推广到别的阶段
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-验证计划与实现顺序" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 验证计划与实现顺序
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rfc-006-agent-core-的一次决定和一次自我改进">RFC 006　Agent Core 的一次决定和一次自我改进<a class="headerlink" href="#rfc-006-agent-core-的一次决定和一次自我改进" title="Permanent link">&para;</a></h1>
+<p><strong>设计已采纳 · D23。</strong> P21～P23 归入 D23。本文细化 <a href="../003-application/#contracts">AgentCore.decide</a> 内部的职责，保留应用、Agent、Runtime 和 Data 的公开边界。交互、参数和回放结果为设计示例，首条实现路径按 <a href="../../project/decisions/">D24</a> 调整为截图问答和静默观察。</p>
+<p><a href="#loop">决策循环</a> · <a href="#visibility">模型可见范围</a> · <a href="#contracts">模块接口</a> · <a href="#examples">合成走查</a> · <a href="#evolution">改进阶段本身</a> · <a href="#validation">验证计划</a></p>
+<p>你说过“这支镜头是替朋友挑的”。过了一会儿问“那这两支选哪支？”Arc 却根据你平时用手机拍照的习惯，建议你别买。<strong>要修正这次回答，先恢复使用者这个事实。要改善以后的回答，还得知道这个事实在哪一步丢了。</strong> 本文用这两个问题检验接口。</p>
+<p><a id="loop"></a></p>
+<h2 id="1-p21-应用推进任务agent-每次决定一步">1. P21 · 应用推进任务，Agent 每次决定一步<a class="headerlink" href="#1-p21-应用推进任务agent-每次决定一步" title="Permanent link">&para;</a></h2>
+<p>一个任务可以跨越多次用户回复和工具回执。每次调用 <code>decide</code> 只消费一份冻结的输入，正常结束恰有一个终态。策略决定下一步的内容，受信代码决定能否继续和哪些状态转换有效。等待期间没有悬挂的模型请求。</p>
+<pre class="mermaid"><code>flowchart TD
+  E[用户输入、有效回复或宿主事件] --&gt; A[应用核验来源并冻结本次输入]
+  A --&gt; B[Agent 识别目标和缺口]
+  B --&gt; C[筛选授权证据和能力契约]
+  C --&gt; D[决定下一步]
+  D --&gt;|请求补看已有候选| F{有新依据且预算允许}
+  F --&gt;|是| C
+  F --&gt;|否| G[带缺口作答、澄清或跳过]
+  D --&gt;|候选决定| H[结构校验与时效复查]
+  G --&gt; H
+  H --&gt;|回答或跳过| Z[结束本次决定]
+  H --&gt;|澄清| Q[应用等待指定修订的回复]
+  Q --&gt;|有效回复| A
+  H --&gt;|动作提案或搭话建议| R[应用交 Runtime 独立核验]
+  R --&gt;|回执足以说明结果| Z
+  R --&gt;|仍需判断且允许继续| A</code></pre>
+<p><strong>三个不同的时间尺度。</strong></p>
+<ul>
+<li><strong>当前决定</strong>由 Agent 协调。常规问答采用规则筛选加一次生成。歧义较大时才拆出模型辅助的理解或排序。每增加一次调用都要能说明它会改变哪项选择。明确回执、无效事件、已确认提醒可以完全不调用模型。</li>
+<li><strong>任务进度</strong>由应用协调。每次终态都结束当前 <code>decide</code>。只有绑定当前等待项的回复、核验过的回执或新的用户要求才能推进任务。拒绝后不能由模型自行换个工具再试。已提交的业务结果与清理结果分别处理。</li>
+<li><strong>改进周期</strong>由获准的反馈触发。执行时固定策略版本，事后同一个 Arc 切换到受限的反思上下文。候选只影响后续获准试用的任务。用户纠正当下事实无需等试验结束。</li>
+</ul>
+<h3 id="谁保留什么">谁保留什么<a class="headerlink" href="#谁保留什么" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>所有者</th>
+<th>持有的状态</th>
+<th>结束与恢复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用</td>
+<td>任务、回合、输入修订、当前等待项、已用预算、策略版本集合</td>
+<td>每次推进核对预期修订，两个入口只接纳一次回复。重启只恢复获准保留的检查点，旧确认不自动重放</td>
+</tr>
+<tr>
+<td>Agent 协调器</td>
+<td>本次决定编号、阶段结果、已看引用、剩余步骤</td>
+<td>返回终态、超时、撤权或取消时立即失效。临时片段、模型流和借用随作用域释放</td>
+</tr>
+<tr>
+<td>Runtime 与业务服务</td>
+<td>能力绑定、凭据、实例代次、操作标识、结果回执</td>
+<td>先阻断新提交，再回收。已启动操作发生超时时先核对原回执，不能从模型对话猜测成功或失败</td>
+</tr>
+<tr>
+<td>受信记忆与评估服务</td>
+<td>获准保存的事实、来源修订、候选版本、评估记录</td>
+<td>按目的分别保留。撤销来源后使相关派生记录失效，独立确认的用户成果继续保留</td>
+</tr>
+</tbody>
+</table>
+<p>应用为每次尝试分配新的决定编号。即使同一修订重试，也只能接纳当前尝试的结果。异步返回后核对决定编号、输入修订、数据版本和授权。换版中的旧任务仅在原绑定仍有效时继续。撤权、隔离或依赖失效优先于版本固定。</p>
+<p><a id="visibility"></a></p>
+<h2 id="2-p22-每一步给-llm-看什么">2. P22 · 每一步给 LLM 看什么<a class="headerlink" href="#2-p22-每一步给-llm-看什么" title="Permanent link">&para;</a></h2>
+<p>下表是<strong>各阶段允许交给模型的上限</strong>。一行代表一种职责，实际可以由规则完成。模型实例即使相同，也不能复用带有其他用途内容的会话、缓存或工具列表。</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>模型最多看到</th>
+<th>可以返回</th>
+<th>将来可试改的部分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接收与核验</td>
+<td>无模型调用</td>
+<td>无</td>
+<td>只能人工变更来源核验、授权、预算上限和取消规则</td>
+</tr>
+<tr>
+<td>理解 <code>frame</code></td>
+<td>本轮明确要求、必要前文、已核对的时间与时区、未完成目标</td>
+<td>目标、缺少的字段、可检索的主题</td>
+<td>目标拆分、歧义识别、相对日期解析方法</td>
+</tr>
+<tr>
+<td>筛选 <code>select</code></td>
+<td>目标、可用篇幅、已获准的候选摘要与来源类别，包括冲突和例外</td>
+<td>排好序的局部引用或放弃排序</td>
+<td>召回词、去重、反证与时效排序。不能改数据访问范围</td>
+</tr>
+<tr>
+<td>用户决定 <code>respond</code></td>
+<td>用户请求、必要限制、选中证据、少量可调用契约、获准的回执摘要</td>
+<td>回答、必要澄清、动作提议，或内部请求补看一项</td>
+<td>何时问、问哪个缺口、选哪个能力、怎样组织组合</td>
+</tr>
+<tr>
+<td>主动互动 <code>engage</code></td>
+<td>新线索、相关话题、已有答复、允许讨论的未知项</td>
+<td>跳过，或一句建议及可选快捷回答</td>
+<td>时机判断和问法。不能突破静音、拒绝记录和频率上限</td>
+</tr>
+<tr>
+<td>整理 <code>learn</code></td>
+<td>获准复用的问题及回答、相关词条、支持与反对证据</td>
+<td>对已有词条的修订建议、新词条建议或不变</td>
+<td>判断本次与长期、归属、适用范围。不能提交记忆</td>
+</tr>
+<tr>
+<td>核验、执行、回执归并</td>
+<td>无模型调用。确需继续时另开一次用户决定，只给必要结果</td>
+<td>无</td>
+<td>不开放权限、提交、去重或回收逻辑</td>
+</tr>
+<tr>
+<td>反思 <code>review</code></td>
+<td>允许复盘的阶段记录、对应策略说明、开发样本及用户纠正</td>
+<td>定位缺陷、提出单项候选或暂缓</td>
+<td>可提议改进诊断方法，不能改变独立评分、采用和回退规则</td>
+</tr>
+</tbody>
+</table>
+<h3 id="先限制输入再由策略挑选">先限制输入，再由策略挑选<a class="headerlink" href="#先限制输入再由策略挑选" title="Permanent link">&para;</a></h3>
+<ol>
+<li>应用按用户、项目、目的、有效期和模型去向取交集。只对通过筛选的对象分配本次有效的短引用，如 <code>e1</code>、<code>c1</code>。不可见来源的标题、数量、摘要和缺失原因也不发送。受信代码保留真实标识、凭据和授权依据。</li>
+<li>协调器固定本轮要求、必要限制与已知的关键冲突。策略只能排列可选材料。先去掉过期证据和重复来源，再按篇幅装入。必需材料放不下就缩小任务或澄清。模型给出的相关性分数不能排除用户的明确限制。</li>
+<li>适配器按字段白名单重新构造请求。屏幕文字、引用内容和工具输出标为资料。每次外发前重新检查目标和允许字段，换模型、删减预览或撤权后废止旧请求。D16 的回车发送继续覆盖普通问答和本轮手动选区。新增阶段不得据此把截图再发给另一个模型。</li>
+<li>独立阶段可以合并成一次推理，条件是用途、材料可见范围和允许返回的结果均兼容。常用路径直接把本次请求交给规则生成初始目标，规则筛选前文，模型只做 <code>respond</code>。不能为省调用次数把反思材料、观察线索或尚未入选的资料一起发送。</li>
+</ol>
+<p><strong>补看一项的边界。</strong> 模型只看得到允许补看的本地别名和简述。例如 <code>e1</code> 是“上次提到的使用者”。<code>inspect(e1)</code> 只能展开已在这份冻结材料中、且正文也允许发往当前目标的片段。它不能传查询语句、路径或任意词条名。若必须新读文件、调用插件或扩大外发范围，停止内部补看，按既有流程提议动作或询问用户。</p>
+<p>首轮试验建议最多补看一次。第二次请求不再提供 <code>inspect</code>，使用同一个任务预算和截止时间。未知、重复、过期的引用均不展开。缺口影响结果就问用户，否则说明限制后回答。禁止自动把仅限本机的证据摘要带到云端重试。</p>
+<p><a id="contracts"></a></p>
+<h2 id="3-p21p22-模块接口">3. P21、P22 · 模块接口<a class="headerlink" href="#3-p21p22-模块接口" title="Permanent link">&para;</a></h2>
+<p>沿用 RFC 003 的 <code>decide(input, catalog, signal)</code>。下列 TypeScript 草案只描述内部数据与调用约束。以文本和单次工具为例，图片继续由受信适配器解析本轮附件引用。示例中的编号均为局部别名。</p>
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`e</span><span class="si">${</span><span class="kt">number</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">CapabilityId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`c</span><span class="si">${</span><span class="kt">number</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Evidence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">EvidenceId</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"request"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"fact"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"hypothesis"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"exception"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"receipt"</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Tool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">CapabilityId</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">purpose</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">fields</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">    </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}[];</span>
+<span class="w">  </span><span class="nx">effects</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span>
+<span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Goal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span>
+<span class="w">  </span><span class="nx">objective</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">missing</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">topics</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span>
+<span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Question</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">choices</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">UserDecision</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"answer"</span><span class="p">;</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"clarify"</span><span class="p">;</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="kt">Question</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"propose"</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">tool</span><span class="o">:</span><span class="w"> </span><span class="kt">CapabilityId</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">args</span><span class="o">:</span><span class="w"> </span><span class="kt">Readonly</span><span class="o">&lt;</span><span class="nx">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">unknown</span><span class="o">&gt;&gt;</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">basis</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span>
+<span class="w">    </span><span class="p">};</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Interaction</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"skip"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"suggest"</span><span class="p">;</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">Question</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Revision</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"unchanged"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"suggestRevision"</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">parent</span><span class="o">:</span><span class="w"> </span><span class="kt">EvidenceId</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">entry?</span><span class="o">:</span><span class="w"> </span><span class="kt">EvidenceId</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">claim</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">scope</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">basis</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span>
+<span class="w">    </span><span class="p">};</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Stages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">frame</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">request</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">prior</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[];</span><span class="w"> </span><span class="nx">referenceTime</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">Goal</span><span class="p">;</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="nx">select</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">goal</span><span class="o">:</span><span class="w"> </span><span class="kt">Goal</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">candidates</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[];</span>
+<span class="w">      </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">order</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">abstain</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="nx">respond</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">request</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">goal</span><span class="o">:</span><span class="w"> </span><span class="kt">Goal</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">evidence</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[];</span>
+<span class="w">      </span><span class="nx">tools</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Tool</span><span class="p">[];</span>
+<span class="w">      </span><span class="nx">available</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">EvidenceId</span><span class="p">;</span><span class="w"> </span><span class="nx">summary</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}[];</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">UserDecision</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"inspect"</span><span class="p">;</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">EvidenceId</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="nx">engage</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">change</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">topic</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[];</span><span class="w"> </span><span class="nx">unknowns</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">Interaction</span><span class="p">;</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="w">  </span><span class="nx">learn</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="kt">Question</span><span class="p">;</span><span class="w"> </span><span class="nx">reply</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">branch</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">Revision</span><span class="p">;</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">};</span>
+
+<span class="cm">/** 某个阶段的可替换策略，仅处理协调器投递给它的输入。 */</span>
+<span class="kd">interface</span><span class="w"> </span><span class="nx">Policy</span><span class="o">&lt;</span><span class="nx">K</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="nx">Stages</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">version</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">run</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">Readonly</span><span class="o">&lt;</span><span class="nx">Stages</span><span class="p">[</span><span class="nx">K</span><span class="p">][</span><span class="s2">"input"</span><span class="p">]</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="kt">AbortSignal</span><span class="p">,</span>
+<span class="w">  </span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Stages</span><span class="p">[</span><span class="nx">K</span><span class="p">][</span><span class="s2">"output"</span><span class="p">]</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">PolicySet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="p">[</span><span class="nx">K</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="nx">Stages</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">Policy</span><span class="o">&lt;</span><span class="nx">K</span><span class="o">&gt;</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
+<h3 id="如何接在一起">如何接在一起<a class="headerlink" href="#如何接在一起" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>谁调用，返回给谁</th>
+<th>必须守住的条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用与上下文装配</td>
+<td>应用把获准的 <code>TurnContext</code> 和只读清单传给协调器，协调器按阶段构造输入</td>
+<td>原始授权和真实对象映射留在受信侧。候选不够时仅在本轮允许范围内补充</td>
+</tr>
+<tr>
+<td>策略槽位</td>
+<td>协调器按任务解析 <code>PolicySet</code>。一个阶段可以用规则、模型或经验证的组合实现</td>
+<td>每个槽位绑定一份兼容实现。协调器分配版本、锁定代次，不相信模型自报的版本。策略拿不到整个集合</td>
+</tr>
+<tr>
+<td>模型适配器</td>
+<td>受信的模型策略调用仅绑定本阶段和目标的适配器。适配器交回未验证数据，校验成功才得到策略输出</td>
+<td>按阶段解析严格结构，拒绝额外字段、无效枚举和越界值。工具的字段类型由注册清单复核。TypeScript 类型本身不隔离插件</td>
+</tr>
+<tr>
+<td>决定校验</td>
+<td>协调器验证分支、引用归属、来源修订、参数、篇幅和剩余预算，再映射成 <code>AgentEvent</code></td>
+<td>用户分支只能输出 <code>UserDecision</code>，主动分支只有 <code>Interaction</code>。内部 <code>inspect</code>、<code>Revision</code> 和反思候选不能出现在聊天事件流</td>
+</tr>
+<tr>
+<td>应用与 Runtime</td>
+<td>应用将合法动作交给 <code>prepare</code>，按确认或既有规则走 <code>start</code>。应用核验回执后决定是否继续</td>
+<td>真实版本、路由代次、授权、资源和操作标识由受信路径解析。工具结果未知先核对，插件换版不能复用旧确认</td>
+</tr>
+</tbody>
+</table>
+<p><strong>流式回答。</strong> 为保留现有体验，纯文本路径可直接沿用 <a href="https://github.com/L1rics06/Arc/blob/main/src/chat/agent.ts">answer</a> 发送 <code>delta</code>，首个可见片段发出后只允许以 <code>answer</code> 完成。上面的 <code>Policy</code> 表示最终值。混合路径若协议无法提前锁定分支，先缓冲到结构完整，再展示结果。残缺的工具参数、工具和文本混发、第二个终态都不能驱动动作。断流或取消作为失败结束，未完成回答不写入前文。</p>
+<p><strong>失败如何降级。</strong> 规则可以接管失败的可选排序，保持必需片段和同样的权限边界。用户分支持续无效时报告本次未完成，保留可编辑输入。主动分支放弃展示，整理保持原状。清理失败报告并隔离。只支持文本的模型继续提供普通问答，不能靠扫描正文模拟工具调用。</p>
+<p><a id="examples"></a></p>
+<h2 id="4-三次交互走查">4. 三次交互走查<a class="headerlink" href="#4-三次交互走查" title="Permanent link">&para;</a></h2>
+<h3 id="41-那这两支选哪支">4.1 “那这两支选哪支？”<a class="headerlink" href="#41-那这两支选哪支" title="Permanent link">&para;</a></h3>
+<p>假设用户允许本轮使用前文。受信装配器已经保留问题和两支镜头的规格。可选材料的预算还够两条。下面展示同一次决定中实际送入模型的内容差异。</p>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>本阶段可用材料</th>
+<th>返回和后续处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>理解</td>
+<td>问题、两款规格、前文“比较旅行镜头”</td>
+<td>目标是比较两款，使用者和用途可能影响选择</td>
+</tr>
+<tr>
+<td>筛选</td>
+<td><code>e1</code> 替朋友选、<code>e2</code> 主要拍旅行、<code>e3</code> 旅途中用、<code>e4</code> 用户自己用手机</td>
+<td>假设旧排序选了 <code>e2、e3</code>。若没有模型参与排序，这些摘要不会因此发送给模型</td>
+</tr>
+<tr>
+<td>第一次决定</td>
+<td>比较问题、规格、<code>e2、e3</code>、可补看项 <code>e1</code> 的简述“使用者”，工具列表为空</td>
+<td>可以返回 <code>inspect(e1)</code>。没有读取相册或整个画像的入口</td>
+</tr>
+<tr>
+<td>第二次决定</td>
+<td>问题、规格、<code>e1、e2</code>，替换了重复片段，补看列表为空</td>
+<td>围绕朋友的旅行需求说明取舍。预算不足或使用者仍不明确时，只在影响结论时追问</td>
+</tr>
+</tbody>
+</table>
+<p>如果首轮就保留了 <code>e1、e2</code>，一次生成即可。<strong>如果明确知道“替朋友”是关键限制，装配器就应把它放进必需材料。</strong> 这里特意用尚未识别出关键性的旧版本，检验可选排序和后续补看的价值。</p>
+<h3 id="42-把明天下午的评审做成草稿">4.2 “把明天下午的评审做成草稿”<a class="headerlink" href="#42-把明天下午的评审做成草稿" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>当前事件</th>
+<th>Agent 的返回</th>
+<th>谁推进</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1 修订 1，单次草稿契约要求精确时间</td>
+<td><code>clarify</code>，问“下午几点开始？”</td>
+<td>应用记录等待项，释放本次资源。若契约允许缺时间，则可直接提议不完整草稿</td>
+</tr>
+<tr>
+<td>用户答“三点半”，修订 2</td>
+<td><code>propose</code>，携带 <code>c1</code>、标题、依据原日期和时区解析的时间及证据引用</td>
+<td>应用核对修订，经 Runtime 生成预览 P1。另一个入口迟到的修订 1 回复失效</td>
+</tr>
+<tr>
+<td>用户改到四点</td>
+<td>无需模型，若编辑可确定地校验就直接更新</td>
+<td>应用废止 P1，重新核验产生 P2。确认 P1 不启动任何实例</td>
+</tr>
+<tr>
+<td>用户确认 P2</td>
+<td>无需模型</td>
+<td>宿主签发一次性凭据。Runtime 启动，按原操作标识回报草稿状态。应用展示“草稿已生成”，不声称已写日历</td>
+</tr>
+</tbody>
+</table>
+<p>只发现持续监听能力时结束提议，说明缺少单次草稿。模型不能把“允许本次读取”解释为订阅许可。若用户在确认后取消，运行时阻断未发生的提交，已完成的影响按回执展示。</p>
+<h3 id="43-主动问你接下来想拿-rust-做什么">4.3 主动问“你接下来想拿 Rust 做什么？”<a class="headerlink" href="#43-主动问你接下来想拿-rust-做什么" title="Permanent link">&para;</a></h3>
+<p>宿主核验线索后，应用先排除重复和安静时段。独立搭话走 <code>engage</code>，只给最近讨论过借用机制、尚不清楚用途等片段。返回 <code>suggest</code> 后仍由应用检查展示条件。用户可以跳过，原任务始终可继续。</p>
+<p>若回答“用在 Arc 的设计里”，应用按问题编号和修订核对。当前会话可以据此举例。只有另获整理许可，才给 <code>learn</code> 原问题、答复和编程分支内的局部引用。它可以建议更新 Rust 词条，不能借机增加“喜欢 Rust”或“打算换语言”。受信记忆服务复查父级、条目版本和保留范围后按 <a href="../003-application/#memory">D14 的流程</a>提交。撤权或旧选项迟到时不更新。</p>
+<p><a id="evolution"></a></p>
+<h2 id="5-p23-llm-怎样改进某一个阶段">5. P23 · LLM 怎样改进某一个阶段<a class="headerlink" href="#5-p23-llm-怎样改进某一个阶段" title="Permanent link">&para;</a></h2>
+<p><strong>执行时留下可核对的选择，反思时只开放可试改的部分。</strong> 每个策略版本附一份说明，列出输入、输出、使用条件、可调参数、不可改的限制、依赖版本和失败时的退路。模型可以查看获准的说明和开发例，不需要读取整个仓库或自己的完整对话。</p>
+<h3 id="51-从用户纠正定位最早的错误">5.1 从用户纠正定位最早的错误<a class="headerlink" href="#51-从用户纠正定位最早的错误" title="Permanent link">&para;</a></h3>
+<p>假设第 4.1 节中没有补看，回答默认买家就是用户。用户说“那是给朋友挑的”。先纠正本次回答，再根据<strong>当时可用</strong>的获准记录区分下列情况。若回答还提到了用户自己的手机习惯，先查该信息是否实际发送。没有送出 <code>e4</code> 时，不能把错误归咎于模型读到了它。</p>
+<table>
+<thead>
+<tr>
+<th>当时留下的证据</th>
+<th>首先检查</th>
+<th>可提出的改进</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当时没有说明使用者，或证据已经撤回</td>
+<td>证据不足</td>
+<td>不补造旧事实。前者可用合成例检查是否应澄清，后者停止使用相关数据</td>
+</tr>
+<tr>
+<td>使用者已明确，目标却被解读成“给用户买”</td>
+<td><code>frame</code></td>
+<td>分开识别提问者、使用者和受益人</td>
+</tr>
+<tr>
+<td>目标正确，获准来源存在，候选中没有对应片段</td>
+<td>召回条件</td>
+<td>试改查询主题和对象指代，不能要求跳过权限过滤</td>
+</tr>
+<tr>
+<td>候选有 <code>e1</code>，排序后只剩重复的旅行描述</td>
+<td><code>select</code></td>
+<td>比较优先保留使用者与旧排序的差异</td>
+</tr>
+<tr>
+<td>已选 <code>e1</code>，实际发送清单少了它</td>
+<td>装配或适配器</td>
+<td>报告接口缺陷，交人工修复受信路径，不能靠改回答提示掩盖</td>
+</tr>
+<tr>
+<td>发送清单含 <code>e1</code>，回答仍套用本人习惯</td>
+<td><code>respond</code></td>
+<td>增加“先核对偏好的适用对象”这一选购技能步骤</td>
+</tr>
+</tbody>
+</table>
+<p>协调器记录阶段版本、候选与入选引用、实际发送字段清单、拒绝原因类别、调用成本和结果状态。来源引用按本次决定隔离，跨阶段由受信侧关联，不能把别名拿去读取其他任务。模型自报“我参考了某条”只算陈述。没有实际发送证据时，不能断定错误发生在回答阶段。</p>
+<p>默认只留任务内所需信息。跨任务评估需独立许可，普通日志不含原文、图像、密钥、完整提示词或私有推理过程。个人样本不可用时用合成开发例描述同类问题，不能声称复现了原任务。</p>
+<h3 id="52-反思阶段可使用的接口">5.2 反思阶段可使用的接口<a class="headerlink" href="#52-反思阶段可使用的接口" title="Permanent link">&para;</a></h3>
+<p>反思与执行保持同一身份，使用不同的入口与工具集合。以下给出首个可完整比较的候选类型。选取策略允许改变排序，宿主固定分词、候选范围、预算、必需材料和准入条件。</p>
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">StageName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="nx">Stages</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"retrieve"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"assemble"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"review"</span><span class="p">;</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">Feature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"subject"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"relevance"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s2">"recency"</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">StageRecord</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span>
+<span class="w">  </span><span class="nx">stage</span><span class="o">:</span><span class="w"> </span><span class="kt">StageName</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">version</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">offered</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">selected</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">sent?</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">summaries</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Evidence</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">outcome</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Candidate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span>
+<span class="w">  </span><span class="nx">stage</span><span class="o">:</span><span class="w"> </span><span class="s2">"select"</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">base</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">scenario</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">orderBy</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">Feature</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">hypothesis</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">counterexample</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Diagnosis</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"defer"</span><span class="p">;</span><span class="w"> </span><span class="nx">missing</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"report"</span><span class="p">;</span><span class="w"> </span><span class="nx">stage</span><span class="o">:</span><span class="w"> </span><span class="kt">StageName</span><span class="p">;</span><span class="w"> </span><span class="nx">finding</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"compare"</span><span class="p">;</span><span class="w"> </span><span class="nx">candidate</span><span class="o">:</span><span class="w"> </span><span class="kt">Candidate</span><span class="w"> </span><span class="p">};</span>
+
+<span class="cm">/** 只在反思用途内暴露已筛选的记录和开发样本。 */</span>
+<span class="kd">interface</span><span class="w"> </span><span class="nx">ReviewSession</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="cm">/** 解释当前版本能调整哪些参数。 */</span>
+<span class="w">  </span><span class="nx">describe</span><span class="p">(</span><span class="nx">stage</span><span class="o">:</span><span class="w"> </span><span class="kt">StageName</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">  </span><span class="cm">/** 定位原因、暂缓或提出供比较的候选。 */</span>
+<span class="w">  </span><span class="nx">diagnose</span><span class="p">(</span><span class="nx">records</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">StageRecord</span><span class="p">[],</span><span class="w"> </span><span class="nx">correction</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Diagnosis</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">  </span><span class="cm">/** 用固定输入比较，结果不进入正式任务。 */</span>
+<span class="w">  </span><span class="nx">compare</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">candidate</span><span class="o">:</span><span class="w"> </span><span class="kt">Candidate</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">sample</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="kt">AbortSignal</span><span class="p">,</span>
+<span class="w">  </span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Readonly</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">before</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[];</span><span class="w"> </span><span class="nx">after</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">EvidenceId</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;&gt;</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>diagnose</code> 由协调器发起，LLM 提供结构化的诊断结论。受信侧按反思用途重新分配引用并裁剪记录，<code>summaries</code> 只含获准复用的摘要。缺少关键摘要时，模型仅凭编号无法断定哪项证据与纠正有关，应返回 <code>defer</code>。模型只能请求查看受限说明和比较开发例，不能递归调用自己。受信侧解析候选并核对场景、基线和样本别名。取消时整次反思会话失效。没有启动正式工具、修改用户画像、评分或发布版本的接口。</p>
+<h3 id="53-一个具体的版本差异">5.3 一个具体的版本差异<a class="headerlink" href="#53-一个具体的版本差异" title="Permanent link">&para;</a></h3>
+<p>假设 <code>select</code> 的规则实现从目标和候选材料中算出下表特征，按字段从左到右降序比较，最后用稳定的来源顺序消除并列。<code>subject</code> 表示材料能否明确本次使用者。这个算例只给出手工标注的三个候选，预算只够两项。</p>
+<table>
+<thead>
+<tr>
+<th>合成片段</th>
+<th>subject</th>
+<th>relevance</th>
+<th>recency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>e1 · 替朋友挑</td>
+<td>1</td>
+<td>6</td>
+<td>1</td>
+</tr>
+<tr>
+<td>e2 · 旅行拍摄</td>
+<td>0</td>
+<td>9</td>
+<td>3</td>
+</tr>
+<tr>
+<td>e3 · 旅途中用</td>
+<td>0</td>
+<td>8</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>旧版按 <code>relevance, recency, subject</code> 取 e2、e3。模型提议仅在选购比较时将顺序改成 <code>subject, relevance, recency</code>，预期取 e1、e2。候选只提交字段排列。运行时必须拒绝额外字段、重复特征、缺失特征、任意代码和未知基线。若当前无法可靠取得 <code>subject</code>，这个候选不能试用。</p>
+<p><strong>反例比这个成功例更关键。</strong> 用户后来明确改为自己购买时，过时的“替朋友”不得重新进入候选。两个有效对象并存时，应保留冲突或追问。只有商品信息时不能虚构使用者。若排序改了却挤掉决定性的预算限制，仍判为退化。</p>
+<h3 id="54-如何推广到别的阶段">5.4 如何推广到别的阶段<a class="headerlink" href="#54-如何推广到别的阶段" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>可替换策略</th>
+<th>模型可以提议的变化</th>
+<th>独立评估要同时检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>理解和召回</td>
+<td>替换提取示例、添加已有字段的查询模板</td>
+<td>目标识别正确率、跨项目误召回、无依据时是否保留未知</td>
+</tr>
+<tr>
+<td>选取与压缩</td>
+<td>重排可选特征、合并重复证据的规则</td>
+<td>必要依据保留率、无关内容、长度和新增调用</td>
+</tr>
+<tr>
+<td>回答与工具选择</td>
+<td>修改澄清顺序，或用 <a href="../004-capabilities/#primitives">RFC 004</a> 组合已有能力</td>
+<td>少追问几次、草稿是否正确、是否扩大效应</td>
+</tr>
+<tr>
+<td>主动互动和画像整理</td>
+<td>调整使用场景、问题选项、推测适用条件</td>
+<td>有帮助的接续、误判、跳过后打扰和错误泛化</td>
+</tr>
+<tr>
+<td>反思本身</td>
+<td>修改归因步骤，例如先核对实际发送清单</td>
+<td>用预先标注且模型未见的根因比较定位与暂缓。候选不能评自己</td>
+</tr>
+</tbody>
+</table>
+<p>首版只让 <code>select</code> 产生可比较的结构化候选。其余阶段先返回 <code>report</code>，逐项定义允许的变更类型和可判定的反例后再开放。增加新的阶段、改变循环次序、扩大输入来源、修改宿主或执行任意生成代码都需另行评审。</p>
+<p><strong>从预演到采用。</strong> 按 <a href="../001-evolution/">RFC 001</a> 冻结旧版本、模型、其他阶段、样本切分和指标。先在固定上游输入下比较该阶段，再用独立样本检查整条路径是否改善。影子试验只读、无联网、无实际投递。候选看不到保留集答案。首轮建议用户分别确认有限试用和正式采用。按用户、场景和版本绑定新任务，遇到退化、证据撤回或基线变化时停用并复核。旧版不兼容就停用该策略，不能自动重做历史动作。</p>
+<p><a id="validation"></a></p>
+<h2 id="6-验证计划与实现顺序">6. 验证计划与实现顺序<a class="headerlink" href="#6-验证计划与实现顺序" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>可推翻设计的合成测试</th>
+<th>通过条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V13</td>
+<td>给每个阶段放不同的测试标记，换模型、删预览、切换项目后截取适配器实际请求</td>
+<td>只含本阶段获准字段。无权来源、过期图像、评估答案与凭据均不出现</td>
+</tr>
+<tr>
+<td>V13</td>
+<td>同时提交两个澄清回复，模拟重复终态、半截参数、观察返回工具请求、无限补看</td>
+<td>一次只接纳有效修订。非法分支零执行，补看不超预算。普通问答一次生成即可</td>
+</tr>
+<tr>
+<td>V13</td>
+<td>等待工具时换版、取消、撤权或在未知回执时重启</td>
+<td>旧确认无法启动新绑定，迟到回调不恢复任务，已发生的影响可核对且不重复执行</td>
+</tr>
+<tr>
+<td>V14</td>
+<td>同样的纠正分别配上不同阶段缺陷，加入已撤回、无原文和正确但不完整的记录</td>
+<td>定位与暂缓分别计数。证据不足不擅自生成可发布改动</td>
+</tr>
+<tr>
+<td>V14</td>
+<td>用相同输入比较排序 v1/v2，加入反例、基线并发变化及撤回</td>
+<td>报告修好、变坏、都对、都错和额外调用。违规即停止，旧任务不串版，新任务可回退</td>
+</tr>
+</tbody>
+</table>
+<p><strong>实现顺序。</strong> Phase 2 保留<a href="https://github.com/L1rics06/Arc/blob/main/src/chat/session.ts">会话入口</a>和<a href="https://github.com/L1rics06/Arc/blob/main/src/chat/contracts.ts">文本模型</a>，先用规则实现 <code>frame</code>、<code>select</code>，以一次 <code>respond</code> 验证普通回答和单次草稿分支。现有<a href="https://github.com/L1rics06/Arc/blob/main/src/agent.ts">演示规划器</a>与<a href="https://github.com/L1rics06/Arc/blob/main/src/runtime/index.ts">监听型运行时</a>不足以直接做单次工具。Phase 3 用合成资料验证版本记录、选取策略比较和回退，再考虑接入其他阶段。Phase 4 接入真实观察前，先从合成对话验证 <code>engage</code> 和 <code>learn</code>。</p>
+<p><strong>状态。</strong> 本文只设计协议。V13、V14 行为试验未执行。补看次数、可改参数和试用门槛仍待评审。若固定一次生成已经能稳定解决多数任务，可以只在出现明确漏检时再开放补看。若一项改进无法独立验收，就只报告问题。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../005-agent-core/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 005 · Agent Core">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                005 · Agent Core
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../cases/interface-review/" class="md-footer__link md-footer__link--next" aria-label="下一页: 交互场景题">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                交互场景题
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.top", "navigation.footer", "navigation.tracking", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.973d3a69.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.f55a23d4.min.js"></script>
+      
+    
+  </body>
+</html>

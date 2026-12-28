@@ -1,0 +1,1895 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://l1rics06.github.io/Arc/rfcs/001-evolution/">
+      
+      
+        <link rel="prev" href="../../learning/evaluation/">
+      
+      
+        <link rel="next" href="../002-scopes/">
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.22">
+    
+    
+      
+        <title>001 · 澄清与纠错 - Arc Wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.84d31ad4.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../style.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rfc-001-主动澄清用户纠正与可撤销的个人改进" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Arc Wiki" class="md-header__button md-logo" aria-label="Arc Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.11 1.75C9.3 1.25 10.62 1 12 1c6.08 0 11 4.92 11 11s-4.92 11-11 11S1 18.08 1 12c0-1.38.25-2.7.72-3.92a4.5 4.5 0 0 0 1.73 1.1C3.16 10.07 3 11 3 12a9 9 0 0 0 9 9 9 9 0 0 0 9-9 9 9 0 0 0-9-9c-1 0-1.93.16-2.82.45-.22-.62-.57-1.21-1.07-1.7M4.93 2.93a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2c0-1.11.89-2 2-2M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Arc Wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              001 · 澄清与纠错
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="white" data-md-color-accent="indigo"  aria-label="深色模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="深色模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="indigo"  aria-label="浅色模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="浅色模式" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/L1rics06/Arc" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    L1rics06/Arc
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Arc Wiki" class="md-nav__button md-logo" aria-label="Arc Wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8.11 1.75C9.3 1.25 10.62 1 12 1c6.08 0 11 4.92 11 11s-4.92 11-11 11S1 18.08 1 12c0-1.38.25-2.7.72-3.92a4.5 4.5 0 0 0 1.73 1.1C3.16 10.07 3 11 3 12a9 9 0 0 0 9 9 9 9 0 0 0 9-9 9 9 0 0 0-9-9c-1 0-1.93.16-2.82.45-.22-.62-.57-1.21-1.07-1.7M4.93 2.93a2 2 0 0 1 2 2 2 2 0 0 1-2 2 2 2 0 0 1-2-2c0-1.11.89-2 2-2M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5"/></svg>
+
+    </a>
+    Arc Wiki
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/L1rics06/Arc" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    L1rics06/Arc
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    首页
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    开始使用
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            开始使用
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/product/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    产品与场景
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Windows 桌面
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    对话、截图与模型
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../phases/phase1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    离线会议演示
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    开发指南
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            开发指南
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    参与开发
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    程序结构
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../desktop/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    桌面工具插件
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    能力选择
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    动态运行时
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/data-core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    日程与数据
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/trust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    权限边界
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    记忆与学习
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            记忆与学习
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/memory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    长期记忆
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    自进化
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../learning/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    改进评估
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    设计规范
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            设计规范
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    001 · 澄清与纠错
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    001 · 澄清与纠错
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#从动作反推问题" class="md-nav__link">
+    <span class="md-ellipsis">
+      从动作反推问题
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="从动作反推问题">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#澄清顺序" class="md-nav__link">
+    <span class="md-ellipsis">
+      澄清顺序
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#让用户愿意指出问题" class="md-nav__link">
+    <span class="md-ellipsis">
+      让用户愿意指出问题
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-信任与职责" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 信任与职责
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-最少记录" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 最少记录
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 最少记录">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#事件归因" class="md-nav__link">
+    <span class="md-ellipsis">
+      事件归因
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-触发与状态机" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 触发与状态机
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-试验期间的约束" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 试验期间的约束
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-失败撤销与解释" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 失败、撤销与解释
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-待评审" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 待评审
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../002-scopes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    002 · 任务作用域
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../003-application/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    003 · 应用层
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../004-capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    004 · 插件与能力
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../005-agent-core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    005 · Agent Core
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../006-agent-loop/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    006 · 决策循环
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    案例与评审
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            案例与评审
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/interface-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    交互场景题
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/interface-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    场景分析
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/clarification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    追问与纠正
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/project-preference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    项目偏好
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/qq-reminder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    QQ 提醒
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cases/data-core-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    数据层早期评审
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    项目方向
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            项目方向
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    开发路线
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    决策记录
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#从动作反推问题" class="md-nav__link">
+    <span class="md-ellipsis">
+      从动作反推问题
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="从动作反推问题">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#澄清顺序" class="md-nav__link">
+    <span class="md-ellipsis">
+      澄清顺序
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#让用户愿意指出问题" class="md-nav__link">
+    <span class="md-ellipsis">
+      让用户愿意指出问题
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-信任与职责" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 信任与职责
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-最少记录" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 最少记录
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 最少记录">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#事件归因" class="md-nav__link">
+    <span class="md-ellipsis">
+      事件归因
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-触发与状态机" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 触发与状态机
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-试验期间的约束" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 试验期间的约束
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-失败撤销与解释" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 失败、撤销与解释
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-待评审" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 待评审
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rfc-001-主动澄清用户纠正与可撤销的个人改进">RFC 001　主动澄清、用户纠正与可撤销的个人改进<a class="headerlink" href="#rfc-001-主动澄清用户纠正与可撤销的个人改进" title="Permanent link">&para;</a></h1>
+<p><strong>状态</strong>　单一智能体和主动追问方向已确认（D09、D10）。具体交互与验证机制待评审（P02、P07～P09、V04、V06）。首个任务为文本中的日程时间提取，排除 OCR 模型训练、对外发送和自动写入日历。</p>
+<p><strong>要回答的问题</strong>　Arc 怎样知道缺什么、用户怎样指出问题、哪些纠正应保留、什么时候才能说效果确实变好了？</p>
+<p><a id="clarify"></a></p>
+<h2 id="从动作反推问题">从动作反推问题<a class="headerlink" href="#从动作反推问题" title="Permanent link">&para;</a></h2>
+<p>每种能力声明完成动作所需的最小信息、字段之间的约束、哪些值允许默认，以及哪一步需要确认。Arc 先映射用户已经给出的信息，再检查缺口。UI 展示业务问题，不向用户展示内部字段清单。日程提取和实际建单的要求不同，草稿可以不完整。</p>
+<p>以用户说“明天下午和小林评审，提前十分钟提醒我”为例，假设参考日期和时区明确。</p>
+<table>
+<thead>
+<tr>
+<th>要决定的值</th>
+<th>提取结果和依据</th>
+<th>状态</th>
+<th>Arc 的动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>事项</td>
+<td>用户原话“和小林评审”</td>
+<td>明确</td>
+<td>保留原意，无需追问项目全称</td>
+</tr>
+<tr>
+<td>日期</td>
+<td>用户直接说“明天”，相对本轮当地日期</td>
+<td>可推导</td>
+<td>在草稿展示实际日期</td>
+</tr>
+<tr>
+<td>开始时间</td>
+<td>仅有“下午”</td>
+<td>缺少精度</td>
+<td>问“明天下午几点开始评审？”</td>
+</tr>
+<tr>
+<td>提醒提前量</td>
+<td>用户直接说“十分钟”</td>
+<td>明确</td>
+<td>不再问何时提醒</td>
+</tr>
+<tr>
+<td>提醒时刻</td>
+<td>依赖开始时间和提前量</td>
+<td>等待上游</td>
+<td>收到“三点半”后算出 15:20，展示给用户</td>
+</tr>
+<tr>
+<td>会议地点</td>
+<td>未提及</td>
+<td>可选</td>
+<td>留空，不为填满表单追问</td>
+</tr>
+<tr>
+<td>建单许可</td>
+<td>尚未确认草稿</td>
+<td>待确认</td>
+<td>仅在确认后提交。回答时间不自动确认写入</td>
+</tr>
+</tbody>
+</table>
+<h3 id="澄清顺序">澄清顺序<a class="headerlink" href="#澄清顺序" title="Permanent link">&para;</a></h3>
+<ol>
+<li>从当前请求确定目标动作。若“帮我看一下这段对话”没有要求创建日程，可以先展示提取结果，不为可选后续动作打断用户。</li>
+<li>逐项关联值、来源、参考时刻、适用范围和状态。标记缺失、冲突、可能过期或仅为推测的项。截图中的“明天”以消息日期为锚点，不能无条件套用截图当天。</li>
+<li>在已有授权内查找证据。明确指令可覆盖旧偏好。不同来源冲突且无法判定时，列出差异，不悄悄采用最近的猜测。</li>
+<li><strong>改变结果或风险的缺口才值得问。</strong> 优先问能同时消除多个下游缺口的上游问题。多个候选有依据时列出选项和“其他”，没有依据时让用户直接回答。不同字段互不影响时可以一次合并问。</li>
+<li>暂停依赖缺口的动作，其余安全步骤继续。用户可跳过、稍后补或取消。跳过不会伪造默认值，关闭后不跨窗口反复催问。</li>
+<li>回复绑定任务、问题和草稿版本，更新受影响的值并重新校验。若任务取消、来源变化或另一个入口已经答复，旧回复不得直接写入。跨日补答时复核原始日期。</li>
+</ol>
+<p><a id="feedback"></a></p>
+<h2 id="让用户愿意指出问题">让用户愿意指出问题<a class="headerlink" href="#让用户愿意指出问题" title="Permanent link">&para;</a></h2>
+<p>建议用一个固定在结果旁的文字入口 <strong>“这里不对”</strong>。首次可见时提示一次“选中不对的地方，就能告诉我下次怎么做”。用户也能直接说“你又把发送时间当会议时间了”。两条路径都定位到原任务、原结果版本和受影响片段，不要求用户复述全文。</p>
+<table>
+<thead>
+<tr>
+<th>交互时刻</th>
+<th>用户看到的内容</th>
+<th>系统行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指出问题</td>
+<td>选中“14:30”，点“这里不对”，可改值或用一句话说明</td>
+<td>有明确纠正就直接修订草稿。只指出错误时问“这次应该改成几点？”</td>
+</tr>
+<tr>
+<td>修正本次</td>
+<td>“开会时间已改成 15:30。提醒时间也改到 15:20。”</td>
+<td>优先完成本次修正，保留原有确认边界。已对外执行的操作先解释影响</td>
+</tr>
+<tr>
+<td>弄清原因</td>
+<td>只有归因有价值且仍不明确时，附上可跳过的“我读错了／临时改期／其他”</td>
+<td>不强制用户诊断系统。临时改期不算解析器错误</td>
+</tr>
+<tr>
+<td>提议改变</td>
+<td>“以后从 QQ 提取日程，消息头的时间只用于判断消息日期，找不到会议时间就问你。”</td>
+<td>这句话允许编辑。提供“仅本次”“记住这条约定”和“不再建议”。执行范围明示为 QQ 日程</td>
+</tr>
+<tr>
+<td>下次应用</td>
+<td>在结果下轻量标记“按你上次的纠正，已忽略发送时刻 · 查看／撤销”</td>
+<td>只有该约定实际影响了本次选择才显示。收起后可在成长记录查看</td>
+</tr>
+</tbody>
+</table>
+<p><strong>区分三种去向。</strong> 用户只改本次结果时，不建立长期偏好。用户明确指定了今后的做法和范围时，在现有能力支持且持久化成功后确认“已记住”。涉及解析器缺陷或新增能力时，只能说明“已记录，待验证”。如果两者并存，分别说明当前可执行的约定和仍未修好的底层问题。</p>
+<p>当用户已说“以后这个项目都这样”时不再重复询问同一范围。明确拒绝学习后仍可修正本次任务。不能把编辑、跳过、接受草稿或沉默当作长期授权。成长记录展示依据与结果，避免用模拟反思日志来营造进步感。</p>
+<p>具体文案、未命中约定与撤销场景见<a href="../../cases/clarification/">交互走查</a>。</p>
+<h2 id="1-信任与职责">1. 信任与职责<a class="headerlink" href="#1-信任与职责" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>能做</th>
+<th>不能做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arc 执行阶段</td>
+<td>生成草稿、按用户修正完成本轮任务、提交观察</td>
+<td>为自己的改进授予长期权限</td>
+</tr>
+<tr>
+<td>Arc 反思阶段</td>
+<td>读取授权开发样本、定位根因、提出候选</td>
+<td>获取保留集答案、改评分器、向真实日程写入</td>
+</tr>
+<tr>
+<td>评估器</td>
+<td>按固定契约比较输出、报告不确定性</td>
+<td>因候选失败而临时删掉难例</td>
+</tr>
+<tr>
+<td>版本管理</td>
+<td>检查授权与评估记录，切换目标范围的版本，保留回退指针</td>
+<td>重放已提交的业务副作用</td>
+</tr>
+<tr>
+<td>用户</td>
+<td>确认意图、修正、拒绝、暂停或撤回试用</td>
+<td>无需为本次纠错额外标注整组历史</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-最少记录">2. 最少记录<a class="headerlink" href="#2-最少记录" title="Permanent link">&para;</a></h2>
+<p>这些是逻辑字段，不要求一项记录对应一个表。正文优先引用有期限的受控来源。</p>
+<table>
+<thead>
+<tr>
+<th>记录</th>
+<th>最少信息</th>
+<th>所有者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>任务草稿</td>
+<td>任务 ID、草稿版本、目标动作、字段值与依据、依赖、可空条件、授权状态</td>
+<td>当前任务</td>
+</tr>
+<tr>
+<td>澄清项</td>
+<td>问题 ID、关联字段、草稿版本、阻塞的动作、选项依据、回答或跳过状态、有效期</td>
+<td>当前任务</td>
+</tr>
+<tr>
+<td>纠正</td>
+<td>结果引用、变更前后值、用户说明、原因是否明确、适用范围、允许的后续用途</td>
+<td>默认仅本次任务。长期约定交给记忆服务</td>
+</tr>
+<tr>
+<td>观察事件</td>
+<td>事件 ID、任务 ID、时间、场景、阶段、能力版本、结果状态、证据引用、用途许可、到期时间</td>
+<td>事件服务</td>
+</tr>
+<tr>
+<td>问题项</td>
+<td>问题 ID、归并条件、独立任务数、相反证据、影响、最近发生、候选根因、暂缓原因</td>
+<td>进化分析</td>
+</tr>
+<tr>
+<td>改进提案</td>
+<td>假设、适用范围、旧版本、候选类型、预期收益、风险、回退对象</td>
+<td>提案服务</td>
+</tr>
+<tr>
+<td>验收计划</td>
+<td>数据集版本、冻结时刻、主指标、保护条件、观察期限、最低证据要求、采用权限</td>
+<td>评估方</td>
+</tr>
+<tr>
+<td>实验结果</td>
+<td>计划引用、候选版本、环境快照、有效样本数、配对结果、失败切片、证据缺口</td>
+<td>评估器</td>
+</tr>
+<tr>
+<td>变更记录</td>
+<td>范围、前后版本、采用依据、操作者、时间、回退目标、复查条件</td>
+<td>版本管理</td>
+</tr>
+</tbody>
+</table>
+<h3 id="事件归因">事件归因<a class="headerlink" href="#事件归因" title="Permanent link">&para;</a></h3>
+<p>任务发生时间、收到反馈的时间、约定发生时间必须分开。用户将草稿从 14:30 改成 15:30，只能证明用户改了时间。若原文是“会议刚改到三点半”，先判定是否为新增事实。用户改变主意、时区变更、OCR 丢字均不得直接计为解析器错误。</p>
+<p>以任务 ID 与事件 ID 区分独立任务和重试。相同事件重复投递时不重复计数。没有正文核对权限时可以记录获准的粗粒度失败类型，不能据此制作确定性答案。</p>
+<h2 id="3-触发与状态机">3. 触发与状态机<a class="headerlink" href="#3-触发与状态机" title="Permanent link">&para;</a></h2>
+<p>本例暂提议在同一场景 30 天内有 3 个独立任务出现可归因的同类修正时进入诊断队列。一次明确的问题报告也能进入诊断。数字只决定何时分析，不表示候选值得启用。严重安全问题或权限撤销立即停止受影响行为。</p>
+<table>
+<thead>
+<tr>
+<th>当前状态</th>
+<th>转换条件</th>
+<th>下一状态或处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>观察</td>
+<td>达到诊断条件且数据用途允许</td>
+<td>待诊断</td>
+</tr>
+<tr>
+<td>待诊断</td>
+<td>有可定位根因和最小修复</td>
+<td>已提案。无法归因则暂缓</td>
+</tr>
+<tr>
+<td>已提案</td>
+<td>冻结验收计划，取得使用评测资料的授权</td>
+<td>离线评估</td>
+</tr>
+<tr>
+<td>离线评估</td>
+<td>通过保护条件，达到本阶段证据要求</td>
+<td>影子运行。缺证据则停留，违规则拒绝</td>
+</tr>
+<tr>
+<td>影子运行</td>
+<td>对新输入有可比结果，用户允许试用</td>
+<td>有限试用</td>
+</tr>
+<tr>
+<td>有限试用</td>
+<td>达到预登记的收益要求且未越过护栏，首版由用户确认</td>
+<td>已采用</td>
+</tr>
+<tr>
+<td>已采用</td>
+<td>遇到回归、明确撤回或决定停用</td>
+<td>回退旧版，记录原因</td>
+</tr>
+<tr>
+<td>任意非终态</td>
+<td>权限撤销、证据过期、预算耗尽、基线变更</td>
+<td>安全停止，按原因拒绝、暂缓或重建基线</td>
+</tr>
+</tbody>
+</table>
+<p>暂缓项记录能解除阻塞的下一条证据。没有新证据时不重复调用模型。遭到拒绝的候选版本不能原样重复提交。若修复后形成新版本，关联原失败记录。</p>
+<h2 id="4-试验期间的约束">4. 试验期间的约束<a class="headerlink" href="#4-试验期间的约束" title="Permanent link">&para;</a></h2>
+<ul>
+<li>只改变一个待评估因素。本例使用同一份授权 OCR 文本、同一参考时刻和时区。若目标变为端到端识别，需另建含图像的实验。</li>
+<li>正式实例拥有可展示草稿的通道。影子实例仅能向评估器返回结构化候选。两者均不能自行确认日程。</li>
+<li>用户确认入口只签发一项与草稿版本绑定的写入请求。重试使用相同操作标识，内容变更需要重新确认。</li>
+<li>影子运行没有任何真实通知、外部联网或日历写权限。离线回放不重复调用原任务中的有副作用工具。</li>
+<li>试用按用户和场景绑定版本，当前任务固定版本到结束。候选卸载后禁止迟到回调写入。详见 <a href="../002-scopes/">RFC 002</a>。</li>
+</ul>
+<h2 id="5-失败撤销与解释">5. 失败、撤销与解释<a class="headerlink" href="#5-失败撤销与解释" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>决策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户删掉关键证据</td>
+<td>清理关联样本，结果标记待复核，不再用于后续发布</td>
+</tr>
+<tr>
+<td>评估中基线被替换</td>
+<td>旧比较失效，重新配对，禁止直接覆盖新版本</td>
+</tr>
+<tr>
+<td>模型或外部接口超时</td>
+<td>记录不可用或失败，不能只统计成功调用</td>
+</tr>
+<tr>
+<td>试用时出现越权写入</td>
+<td>切断候选权限、停止试用、恢复旧路由，向用户说明实际影响</td>
+</tr>
+<tr>
+<td>旧版本已不兼容</td>
+<td>停止自动解析，降级为手动确认。不要静默换回同样有风险的版本</td>
+</tr>
+<tr>
+<td>已经确认的提醒依赖旧插件</td>
+<td>从持久化日程读取，独立触发。更换解析器不能重复创建或删除提醒</td>
+</tr>
+</tbody>
+</table>
+<p>成长记录应能用用户熟悉的场景解释拒绝原因。</p>
+<blockquote>
+<p>最近你多次把聊天发送时间改成了正文的会议时间。我试过一条新规则。它修好了几条记录，但在“等通知”时错误地给出了时间，因此没有启用。你可以查看样例、停止这类学习或删除相关记录。</p>
+</blockquote>
+<h2 id="6-待评审">6. 待评审<a class="headerlink" href="#6-待评审" title="Permanent link">&para;</a></h2>
+<ul>
+<li>是否接受“首次试用和正式采用均由用户明确选择”，后续按风险开放预授权？</li>
+<li>是否允许在本地短期保留用户选择的脱敏文字用于评估？若不允许，系统仅用合成样本与即时核验，不能声称已证明个人化收益。</li>
+<li>触发门槛是否足以覆盖低频、高价值问题？先用<a href="../../cases/qq-reminder/">配对样例</a>讨论，再决定试用样本量。</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../../learning/evaluation/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 改进评估">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                改进评估
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../002-scopes/" class="md-footer__link md-footer__link--next" aria-label="下一页: 002 · 任务作用域">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                002 · 任务作用域
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.top", "navigation.footer", "navigation.tracking", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.973d3a69.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.f55a23d4.min.js"></script>
+      
+    
+  </body>
+</html>
