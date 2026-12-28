@@ -1,0 +1,88 @@
+site_name: Arc Wiki
+site_url: https://l1rics06.github.io/Arc/
+repo_url: https://github.com/L1rics06/Arc
+repo_name: L1rics06/Arc
+edit_uri: edit/main/docs/wiki/
+docs_dir: docs/wiki
+site_dir: .lab/wiki-site
+theme:
+  name: material
+  language: zh
+  font: false
+  icon:
+    logo: material/orbit
+  palette:
+    - scheme: default
+      primary: white
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: 深色模式
+    - scheme: slate
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: 浅色模式
+  features:
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - content.code.copy
+    - search.highlight
+plugins:
+  - search:
+      lang: zh
+markdown_extensions:
+  - tables
+  - md_in_html
+  - attr_list
+  - toc:
+      permalink: true
+      slugify: !!python/name:markdown.extensions.toc.slugify_unicode
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+extra_css:
+  - style.css
+nav:
+  - 首页: README.md
+  - 开始使用:
+      - 产品与场景: project/product.md
+      - Windows 桌面: desktop/windows.md
+      - 对话、截图与模型: phases/phase2.md
+      - 离线会议演示: phases/phase1.md
+  - 开发指南:
+      - 参与开发: project/contributing.md
+      - 程序结构: core/architecture.md
+      - 桌面工具插件: desktop/plugins.md
+      - 能力选择: core/capabilities.md
+      - 动态运行时: core/runtime.md
+      - 日程与数据: core/data-core.md
+      - 权限边界: core/trust.md
+  - 记忆与学习:
+      - 长期记忆: learning/memory.md
+      - 自进化: learning/evolution.md
+      - 改进评估: learning/evaluation.md
+  - 设计规范:
+      - 001 · 澄清与纠错: rfcs/001-evolution.md
+      - 002 · 任务作用域: rfcs/002-scopes.md
+      - 003 · 应用层: rfcs/003-application.md
+      - 004 · 插件与能力: rfcs/004-capabilities.md
+      - 005 · Agent Core: rfcs/005-agent-core.md
+      - 006 · 决策循环: rfcs/006-agent-loop.md
+  - 案例与评审:
+      - 交互场景题: cases/interface-review.md
+      - 场景分析: cases/interface-analysis.md
+      - 追问与纠正: cases/clarification.md
+      - 项目偏好: cases/project-preference.md
+      - QQ 提醒: cases/qq-reminder.md
+      - 数据层早期评审: cases/data-core-review.md
+  - 项目方向:
+      - 开发路线: project/roadmap.md
+      - 决策记录: project/decisions.md
