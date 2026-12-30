@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import changelog from "../../CHANGELOG.md" with { type: "text" };
 import { defaultPersona } from "../chat/persona";
 import type { DisplayService } from "./display";
 import { focusView } from "./focus";
@@ -89,6 +90,8 @@ export function createSettingsWindow(
       fonts(
         panelLabels +
           String(template) +
+          "当前版本" +
+          changelog +
           defaultPersona.traits +
           "未注册成功点击重新录制请先在插件开关中启用截图与标注输入密钥并启用远程服务使用本机也可用核对地址和协议不能含密钥或查询参数请求地址保存并启用确认移除将断开当前模型保留历史和草稿" +
           "会根据问题提议检索" +

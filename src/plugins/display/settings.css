@@ -150,6 +150,32 @@ header h2 {
   color: #bee2ff;
   background: #96cef91a;
 }
+#sections [data-page="about"] {
+  margin-top: auto;
+}
+#release-history article {
+  padding: 18px 20px;
+  margin-bottom: 14px;
+  background: var(--press);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+#release-history article:first-child strong {
+  color: var(--accent);
+}
+#release-history time {
+  float: right;
+  font-size: 13px;
+  color: var(--muted);
+}
+#release-history ul {
+  padding-left: 18px;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+#release-history li + li {
+  margin-top: 8px;
+}
 #settings-body {
   overflow-y: auto;
   scrollbar-width: thin;

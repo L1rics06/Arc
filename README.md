@@ -2,7 +2,7 @@
 
 Arc 是一个常驻 Windows 桌面的 AI 陪伴助手。按 **Ctrl + Alt + F9** 在鼠标旁提问，稍后点开桌面右下角的胶囊，接着聊。
 
-[Arc Wiki](https://l1rics06.github.io/Arc/) · [参与开发](docs/wiki/project/contributing.md) · [程序结构](docs/wiki/core/architecture.md) · [开发路线](docs/wiki/project/roadmap.md)
+[更新记录](CHANGELOG.md) · [Arc Wiki](https://l1rics06.github.io/Arc/) · [参与开发](docs/wiki/project/contributing.md) · [程序结构](docs/wiki/core/architecture.md) · [开发路线](docs/wiki/project/roadmap.md)
 
 看风景照时，你可以框选两张照片，问 Arc「为什么右边的山看起来更近？」等你拿起手机想自己试试，打开主面板，直接问「那用手机怎么拍？」
 
@@ -23,10 +23,10 @@ Arc 是一个常驻 Windows 桌面的 AI 陪伴助手。按 **Ctrl + Alt + F9** 
 
 ```powershell
 bun install --frozen-lockfile
-bun run build
-./scripts/unpack.ps1
-Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./.lab/release/Arc/bin -WindowStyle Hidden
+bun run dev
 ```
+
+以后改完代码，先在托盘退出 Arc，再运行 `bun run dev` 即可编译并启动。只编译用 `bun run build`。平时直接双击根目录的 **Arc.lnk**，或运行 `bun run start`。在「设置 → 关于」查看当前版本和更新记录。
 
 1. 点开右下角的胶囊，在「设置 → 模型」选择支持图片的模型，或点「配置 DeepSeek 密钥」。也可在「设置 → API 设置」接入[自定义模型](docs/wiki/phases/phase2.md#custom-api)。
 2. 按 **Ctrl + Alt + S** 框选题目，松手后可在工具栏标注或遮挡。点「完成」、按 **Enter** 或在移动模式下双击选区，带图的快捷框就会在旁边展开。也可以点「＋ → 截图」。
@@ -46,11 +46,11 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 
 查资料时只有确认的检索词会发给搜索服务。结果标题、链接和摘要会随本次问答发给模型。检索结果可能不完整，引用请对照原文核实。
 
-手动截图只随本轮问题发送，追问时不会自动重发，也不会因此开启后台观察。把完整问答和引用来源**明文保存在本机**的 `%LOCALAPPDATA%\Arc\conversations.sqlite`，直到你删除。截图附件、草稿和工具授权不写入对话库，写在消息正文中的内嵌图片会随原文保存。要删除当前对话，先点 **＋**，再点时钟，找到原对话并确认删除。已发给模型服务的内容由该服务按其数据政策处理。
+手动截图只随本轮问题发送，追问时不会自动重发，也不会因此开启后台观察。Arc 把完整问答和引用来源**明文保存在本机**的 `%LOCALAPPDATA%\Arc\conversations.sqlite`，直到你删除。截图附件、草稿和工具授权不写入对话库，写在消息正文中的内嵌图片会随原文保存。要删除当前对话，先点 **＋**，再点时钟，找到原对话并确认删除。已发给模型服务的内容由该服务按其数据政策处理。
 
 可在「设置 → 通用」分别修改唤起和截图快捷键。聊天框支持 Ctrl + V 粘贴剪贴板里的图片，只随本轮发送。
 
-的「窥屏（后台观察）」默认关闭。启用插件后，还需在「设置 → 记忆」核对模型、选择间隔并同意。开始后会立即采集主屏并定期尝试向模型发送画面，其他窗口和通知也可能入镜。关闭插件立即停止，重新启用或重启后需要重新同意。可在「记忆」中查看和删除[本地摘要](docs/wiki/phases/phase2.md#screen-observe)。
+「窥屏（后台观察）」默认关闭。启用插件后，还需在「设置 → 记忆」核对模型、选择间隔并同意。开始后会立即采集主屏并定期尝试向模型发送画面，其他窗口和通知也可能入镜。关闭插件立即停止，重新启用或重启后需要重新同意。可在「记忆」中查看和删除[本地摘要](docs/wiki/phases/phase2.md#screen-observe)。
 
 ## 跑一次离线演示
 

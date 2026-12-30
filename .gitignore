@@ -7,7 +7,8 @@ native/target/
 .env*
 
 # 本地协作记录、日志与验证输出
-/AGENTS.md
+/AGENTS.local.md
+/Arc.lnk
 /README.local.md
 /output/
 /logs/

@@ -310,6 +310,7 @@ async function updateSettings(command: unknown) {
         "api",
         "plugins",
         "observation",
+        "about",
         "persona",
         "harness",
       ].includes(id)

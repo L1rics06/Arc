@@ -12,4 +12,5 @@
 *.patch text eol=lf -whitespace
 .editorconfig text eol=lf
 .gitattributes text eol=lf
+.gitignore text eol=lf
 bun.lock text eol=lf

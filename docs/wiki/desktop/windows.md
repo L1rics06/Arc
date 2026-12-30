@@ -9,10 +9,10 @@
 
 ```powershell
 bun install --frozen-lockfile
-bun run build
-./scripts/unpack.ps1
-Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./.lab/release/Arc/bin -WindowStyle Hidden
+bun run dev
 ```
+
+以后改完代码，先在托盘退出 Arc，再运行 `bun run dev` 即可编译并启动。只编译用 `bun run build`。平时直接双击根目录的 **Arc.lnk**，或运行 `bun run start`。在「设置 → 关于」查看当前版本和更新记录。
 
 点击右下角胶囊展开主面板，按 **Ctrl + Alt + F9** 在鼠标附近提问。Esc 收起面板，预览时先退回编辑。托盘菜单可隐藏胶囊、开关截图插件或运行合成会议演示，并显示后台观察状态，开启时可点「正在观察 · 停止后台观察」。选择“退出 Arc”释放快捷键。模型配置、截图范围和对话保留见 [Phase 2](../phases/phase2.md)。
 
@@ -59,6 +59,7 @@ Start-Process -FilePath ./.lab/release/Arc/bin/launcher.exe -WorkingDirectory ./
 
 | 分区 | 当前选项 | 生效方式 |
 | --- | --- | --- |
+| 关于 | 版本号和更新记录 | 从当前安装包读取，无需联网 |
 | 通用 | 关窗后继续回答、显示桌面胶囊、分别修改唤起和截图快捷键 | 开关即时生效。隐藏胶囊后仍可用快捷键和托盘 |
 | API 设置 | 保存、启用、更换密钥或移除一条自定义连接 | 使用 OpenAI Chat Completions 或 Anthropic Messages。环回地址可免密，远程只允许 HTTPS。详见[模型接入](../phases/phase2.md#custom-api) |
 | 模型 | 选择本机已配置的型号、配置 DeepSeek 密钥 | 回答期间不可切换。有历史时需确认开始新对话。切换后保留未发送的草稿和附件 |

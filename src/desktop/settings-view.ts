@@ -1,5 +1,8 @@
+import changelog from "../../CHANGELOG.md" with { type: "text" };
+import { version } from "../../package.json";
 import { choices, type HarnessSettings } from "../chat/harness";
 import { defaultPersona } from "../chat/persona";
+import { readReleases } from "../releases";
 import { createApiView } from "./api-view";
 import { send } from "./bridge";
 import { draggable } from "./drag";
@@ -54,6 +57,26 @@ function row(label: string, detail: string, icon?: SwitchView["icon"]) {
   text.append(name, hint);
   control.append(text);
   return control;
+}
+
+/** 只展示随程序打包的纯文本更新说明，打开页面不查询网络。 */
+function renderReleases() {
+  const history = element("release-history");
+  for (const release of readReleases(changelog, version)) {
+    const article = document.createElement("article");
+    const title = document.createElement("strong");
+    const date = document.createElement("time");
+    const list = document.createElement("ul");
+    title.textContent = (release.version === version ? "当前版本  v" : "v") + release.version;
+    date.textContent = release.date;
+    for (const change of release.changes) {
+      const item = document.createElement("li");
+      item.textContent = change;
+      list.append(item);
+    }
+    article.append(title, date, list);
+    history.append(article);
+  }
 }
 
 /** 独立设置页只接收模型选择所需的忙碌状态与版本，不获取对话文字和图片。 */
@@ -196,7 +219,8 @@ export function createSettingsView() {
     tab.onclick = () => page(tab.dataset.page!);
   }
   const observation = createObservationPanel(() => page("plugins"));
-  element("sections").append(observation.tab);
+  element("sections").insertBefore(observation.tab, element("sections").lastElementChild);
+  renderReleases();
   element("settings-body").append(observation.section);
   observation.tab.onclick = () => page("observation");
   element("current-model").onclick = () => page("models");

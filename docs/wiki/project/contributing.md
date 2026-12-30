@@ -13,6 +13,24 @@ bun run test
 
 Arc 使用 TypeScript 和 Bun。Electrobun 托管 Windows 窗口，Cordis 管理插件的挂载和回收。**桌面问答和会议演示有各自的入口。** 调整聊天回答从 `src/chat/` 开始，调整会议草稿的能力选择从 `src/agent.ts` 开始。
 
+## 版本和构建
+
+在 Windows x64 上使用 PowerShell 7。在托盘退出正在运行的 Arc，执行 `bun run dev` 可编译、解包并启动。只需编译时执行 `bun run build`，只需运行时执行 `bun run start` 或双击仓库根目录的 `Arc.lnk`。构建脚本把上一版归入 `.lab/archive/`，把新版本装入固定的 `.lab/release/Arc`。
+
+每个可独立交付的功能对应一个版本。版本号以 `package.json` 为准，[更新记录](https://github.com/L1rics06/Arc/blob/main/CHANGELOG.md)随应用打包并显示在「设置 → 关于」。
+
+| 变更 | 选择一条升号命令 |
+| --- | --- |
+| 新增功能 | `bun run bump minor "功能说明"` |
+| 单独发布修复 | `bun run bump patch "修复说明"` |
+| 已确认的不兼容变更 | `bun run bump major "迁移说明"` |
+
+一次版本只执行一次升号。补全更新列表后运行 `bun run version:check`，按下文验证，确认解包版本正确。每个版本单独提交，提交后运行 `bun run version:tag` 创建本地带注释的标签。发布时明确推送该提交和对应的 `vX.Y.Z` 标签，不覆盖已有标签。调试和重复构建不会自动升号。
+
+### Windows 托盘中文菜单
+
+Electrobun 1.18.1 首次下载的 Windows 宿主使用 ANSI 菜单接口，在部分系统上可能显示乱码。需要 Unicode 菜单时，先完成一次普通构建，安装 Visual Studio 2022 C++ 工具、Windows SDK、CMake 和 Ninja，再运行 `pwsh scripts/build-electrobun-patch.ps1 -Install` 和 `bun run build`。补丁只替换本机依赖中的宿主 DLL，重新安装依赖后可能需要重新应用。
+
 <a id="modules"></a>
 ## 按改动找源码和测试
 
