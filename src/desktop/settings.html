@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'nonce-ARC_NONCE'; form-action 'none'; base-uri 'none'">
+  <title>Arc · 设置</title>
+  <style id="arc-display"></style>
+</head>
+<body>
+  <main id="preferences">
+    <header>
+      <h2>Arc 设置</h2>
+      <button class="icon" id="settings-back" aria-label="关闭设置" title="关闭设置 (Esc)">
+        <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <nav id="sections" aria-label="设置分区">
+      <button data-page="general" aria-pressed="true">通用</button>
+      <button data-page="appearance" aria-pressed="false">外观</button>
+      <button data-page="models" aria-pressed="false">模型</button>
+      <button data-page="api" aria-pressed="false">API 设置</button>
+      <button data-page="harness" aria-pressed="false">助手运行</button>
+      <button data-page="persona" aria-pressed="false">性格与语气</button>
+      <button data-page="plugins" aria-pressed="false">插件开关</button>
+    </nav>
+    <div id="settings-body">
+      <section id="general">
+        <h3>桌面与对话</h3>
+        <div class="group" id="general-switches"></div>
+        <h3>快捷入口</h3>
+        <div class="group">
+          <button class="setting" id="hotkey" title="点击后按下新的组合键">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+            <span class="description"><strong>唤起快捷框</strong><small>点击后按下新的组合键，Esc 取消</small></span>
+            <span class="keys">Ctrl + Alt + F9</span>
+          </button>
+          <button class="setting" id="hotkey-reset" hidden>
+            <span class="description">恢复默认快捷键</span><span class="keys">Ctrl + Alt + F9</span>
+          </button>
+          <button class="setting" id="capture-hotkey" title="点击后按下新的组合键">
+            <svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5M8 20H3v-4M7 8h10v8H7Z"/></svg>
+            <span class="description"><strong>截图提问</strong><small>框选后可标注，按 Enter 放入提问框</small></span>
+            <span class="keys">Ctrl + Alt + S</span>
+          </button>
+          <button class="setting" id="capture-hotkey-reset" hidden>
+            <span class="description">恢复默认截图键</span><span class="keys">Ctrl + Alt + S</span>
+          </button>
+          <button class="setting" id="current-model">
+            <span class="mark"></span>
+            <span class="description"><strong>当前模型</strong><small></small></span>
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+      <section id="appearance" hidden>
+        <h3>桌面外观</h3>
+        <div id="display-choices"></div>
+        <p class="settings-note">切换后同时应用到桌面胶囊、聊天和设置窗口。</p>
+      </section>
+      <section id="persona" hidden>
+        <h3><label for="traits">Arc 的性格与语气</label></h3>
+        <textarea class="group" id="traits" rows="6" maxlength="240"></textarea>
+        <p class="settings-note">保存后从下一轮起随聊天发给所选模型。请勿填写隐私信息。留空使用默认性格。</p>
+        <div id="persona-actions">
+          <button id="reset-persona">恢复默认</button>
+          <button id="save-persona">保存</button>
+        </div>
+      </section>
+      <section id="harness" hidden>
+        <h3>助手运行</h3>
+        <div class="group">
+          <label class="setting">
+            <span class="description"><strong>回答方式</strong><small>学习模式会多讲推导和例子</small></span>
+            <select id="style" aria-label="回答方式"></select>
+          </label>
+          <label class="setting">
+            <span class="description"><strong>参考最近的问答</strong><small>只参考当前对话，较早的消息仍能回看</small></span>
+            <select id="historyTurns" aria-label="参考最近的问答"></select>
+          </label>
+          <label class="setting">
+            <span class="description"><strong>输出上限</strong><small>上限越高，长回答可能耗时越久</small></span>
+            <select id="maxTokens" aria-label="输出上限"></select>
+          </label>
+          <label class="setting">
+            <span class="description"><strong>单次超时</strong><small>包括检索和回答的总时间</small></span>
+            <select id="timeoutSeconds" aria-label="单次超时"></select>
+          </label>
+        </div>
+        <p class="settings-note">更改自动保存，从下一次提问生效。</p>
+        <h3>查资料</h3>
+        <p class="settings-note" id="search-provider"></p>
+        <button id="restore-harness">恢复运行默认值</button>
+      </section>
+      <section id="models" hidden>
+        <h3>对话模型</h3>
+        <div class="group" id="model-choices"></div>
+        <p class="settings-note" id="model-note"></p>
+        <button type="button" id="credentials">配置 DeepSeek 密钥…</button>
+        <button type="button" id="edit-api">自定义 API →</button>
+      </section>
+      <section id="api" hidden>
+        <h3>自定义 API</h3>
+        <div class="group api-fields">
+          <label>接口协议
+            <select id="api-protocol">
+              <option value="openai">OpenAI · Chat Completions</option>
+              <option value="messages">Anthropic · Messages</option>
+            </select>
+          </label>
+          <label>服务地址
+            <input id="api-endpoint" type="url" maxlength="512" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+          </label>
+          <small id="api-destination"></small>
+          <label>模型 ID
+            <input id="api-model" maxlength="100" placeholder="填写服务商提供的模型 ID" autocomplete="off" spellcheck="false">
+          </label>
+          <label>认证方式
+            <select id="api-auth">
+              <option value="bearer">Bearer Token</option>
+              <option value="x-api-key">x-api-key</option>
+              <option value="none">无需密钥（仅本机）</option>
+            </select>
+          </label>
+          <div class="api-options">
+            <label><input type="checkbox" id="api-images" checked>支持图片</label>
+            <label hidden><input type="checkbox" id="api-replace">更换已存密钥</label>
+          </div>
+        </div>
+        <p class="settings-note">填写根地址、/v1 或完整接口地址。请在 Windows 凭据窗口输入密钥。</p>
+        <p id="api-notice" class="settings-note"></p>
+        <div class="dialog-actions">
+          <button id="api-remove" hidden>移除连接</button>
+          <button class="primary" id="api-save">输入密钥并启用…</button>
+        </div>
+      </section>
+      <section id="plugins" hidden>
+        <h3>插件开关</h3>
+        <div class="group" id="plugins-switches"></div>
+        <p class="settings-note">开关自动保存。启用插件不会自动截屏或发送图片。</p>
+      </section>
+    </div>
+    <div id="confirm-switch" hidden>
+      <p id="switch-message"></p>
+      <div class="dialog-actions">
+        <button id="keep-chat">取消</button>
+        <button id="change-model" class="primary">新对话并切换</button>
+      </div>
+    </div>
+    <p id="settings-status" role="status" class="settings-note"></p>
+  </main>
+  <script nonce="ARC_NONCE">/* PANEL_SCRIPT */</script>
+</body>
+</html>

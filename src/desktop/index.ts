@@ -2,17 +2,36 @@ import "./dpi";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ChatError } from "../chat/contracts";
+import { defaults, readHarness } from "../chat/harness";
+import { readPersona } from "../chat/persona";
 import { createSession } from "../chat/session";
+import { openConversations } from "../data/conversations";
+import { classic, reading as paper } from "../plugins/display";
+import { research } from "../plugins/research";
+import { screenOnce } from "../plugins/screen-once";
 import { screenshot } from "../plugins/screenshot";
-import { capture } from "./capture";
-import { configureDeepSeek, savedDeepSeekKey } from "./credentials";
+import { readApi, sameApiService } from "../providers/api";
+import { connect } from "../providers/model";
+import { pastedAttachment } from "../runtime/png";
+import { createScreenRuntime } from "../runtime/screen";
+import { capture, capturePrimary } from "./capture";
+import {
+  configureApiKey,
+  configureDeepSeek,
+  forgetApiKey,
+  savedApiKey,
+  savedDeepSeekKey,
+} from "./credentials";
+import { createDisplay } from "./display";
 import { createDock } from "./dock";
 import { focusView } from "./focus";
 import { windowFonts } from "./fonts";
 import { BrowserWindow, events, GlobalShortcut, Screen, Tray, Utils } from "./host";
 import { aroundPill, contour, fitQuick, type Point, place } from "./layout";
 import { displayAt, windowDrag } from "./move";
+import { createObservationController } from "./observation-controller";
 import { asciiScript, panelActions, panelHtml, panelLabels, renderer } from "./panel";
+import { pluginSettings } from "./plugin-settings";
 import {
   type ModelId,
   modelCatalog,
@@ -21,21 +40,76 @@ import {
   type SettingsView,
   switches,
 } from "./settings";
+import { createSettingsWindow } from "./settings-window";
 import { roundWindow } from "./shape";
+import { desktopShortcuts, shortcutKeys } from "./shortcut";
+import { hideFromTaskbar } from "./taskbar";
 import { createTools } from "./tools";
 
-const key = "Control+Alt+F9";
 const tray = new Tray({ title: "Arc" });
 const store = preferenceStore();
 const preferences = store.read();
+const display = createDisplay([classic, paper], preferences.display);
+let recordingShortcut = false;
+const shortcuts = desktopShortcuts(
+  GlobalShortcut,
+  () => {
+    if (!recordingShortcut) {
+      show(true);
+    }
+  },
+  () => {
+    if (!recordingShortcut) {
+      void selectArea(snip.id, true);
+    }
+  },
+  preferences,
+);
+const keys = shortcuts.keys;
 let savedKey = process.env.DEEPSEEK_API_KEY === undefined ? savedDeepSeekKey() : undefined;
-let catalog = modelCatalog(process.env, savedKey, preferences.model);
+
+/** 每次发现预设凭据时也保留本机配置的独立 API。 */
+function loadCatalog() {
+  return modelCatalog(
+    process.env,
+    savedKey,
+    preferences.model,
+    undefined,
+    preferences.api,
+    savedApiKey(preferences.api),
+  );
+}
+
+let catalog = loadCatalog();
 let selected = catalog.initial;
-const session = createSession(selected && catalog.models.get(selected));
+const session = createSession(
+  selected && catalog.models.get(selected),
+  Date.now,
+  () => preferences.persona,
+  { settings: () => preferences.harness ?? defaults },
+  research(process.env.TAVILY_API_KEY),
+  openConversations,
+);
 session.setBackground(preferences.switches.background ?? true);
-let openSettings = false;
+let settingsPage: string | undefined;
 let settingsNotice = "";
-let settingsFonts: ReturnType<typeof windowFonts> | undefined;
+const settingsWindow = createSettingsWindow(
+  display,
+  (command) => {
+    if (!selection && !exiting) {
+      void updateSettings(command);
+    }
+  },
+  () => {
+    settingsPage = "general";
+    syncSettings(true);
+  },
+  () => {
+    leaveObservationPage();
+    recordingShortcut = false;
+    settingsPage = undefined;
+  },
+);
 
 let panel: BrowserWindow | undefined;
 let selection: AbortController | undefined;
@@ -46,7 +120,9 @@ let dock: ReturnType<typeof createDock> | undefined;
 let dockEnabled = preferences.switches.dock ?? true;
 let quick = false;
 let reading = false;
+let browsing = false;
 let ready = false;
+let pendingOpen = false;
 let cursor: Point | undefined;
 let surface: ReturnType<typeof layout> | undefined;
 let closing: "close" | "switch" | undefined;
@@ -54,17 +130,45 @@ let targetHeight = 0;
 let revision = 0;
 let settle: ReturnType<typeof setTimeout> | undefined;
 const snip = screenshot(capture);
+const screenTool = screenOnce((signal) => withHiddenPanel(signal, capturePrimary));
+const screenRuntime = createScreenRuntime(session.setScreen);
+let observing = false;
+const observation = createObservationController(
+  () => {
+    if (exiting) {
+      return;
+    }
+
+    // 只有启停才需重建托盘菜单。采样中的状态变化不触发聊天、弹窗或桌宠提示。
+    const active = observation.active();
+    if (observing !== active) {
+      observing = active;
+      menu();
+      if (settingsPage === "plugins") {
+        syncSettings();
+      }
+    }
+    if (settingsPage === "observation") {
+      syncSettings();
+    }
+  },
+  {
+    // 采图时遮住 Arc 自己的窗口：对话内容不进入分析，也不必为采图闪动面板或胶囊。
+    cover: () => [panel?.ptr ?? 0, dock?.handle() ?? 0, settingsWindow.handle()],
+  },
+);
 const tools = createTools((list) => {
+  shortcuts.setCapture(!exiting && list.some((item) => item.id === snip.id));
   if (panel && ready && !exiting) {
     panel.webview.executeJavascript("window.arcTools(" + asciiScript(JSON.stringify(list)) + ")");
-    syncSettings();
   }
   if (!exiting) {
+    syncSettings();
     menu();
   }
 });
 
-// 宿主把开关绑定到实际功能。新增能力沿用相同的设置页、存储和命令校验。
+const plugins = pluginSettings(tools, snip, screenRuntime, screenTool, observation, display);
 const options = switches([
   {
     id: "background",
@@ -88,48 +192,79 @@ const options = switches([
       menu();
     },
   },
-  {
-    id: snip.id,
-    group: "capabilities",
-    icon: "crop",
-    label: "截图与标注",
-    hint: "手动框选并标注画面，仅作为本轮附件。",
-    read: () => tools.enabled(snip.id),
-    async apply(enabled) {
-      if (enabled) {
-        tools.enable(snip);
-      } else {
-        await tools.disable(snip.id);
-      }
-    },
-  },
+  ...plugins.entries,
 ]);
+
+// 设置只订阅模型切换所需的状态。流式片段不刷新设置，也不把聊天内容发到第二个窗口。
+let settingsSequence = -1;
+session.observe((view) => {
+  const sequence = view.running ? -1 : view.sequence;
+  if (settingsSequence !== sequence) {
+    settingsSequence = sequence;
+    syncSettings();
+  }
+});
 
 /** 只发送脱敏视图。插件卸载后保留开关，方便用户随时恢复。 */
 function syncSettings(open = false) {
-  if (!panel || !ready || exiting) {
+  if (!settingsPage || exiting) {
     return;
   }
+  const chat = session.snapshot();
   const view: SettingsView = {
+    display: display.id(),
+    displays: display.list(),
+    chat: {
+      sequence: chat.sequence,
+      busy: !!(chat.running || chat.screenRequest || chat.preview || chat.searchRequest),
+      history: !!chat.history.length,
+    },
+    searchProvider: chat.searchProvider ?? "",
+    harness: preferences.harness ?? defaults,
     switches: options.list(),
     models: modelOptions(catalog.models, selected),
     managedKey: process.env.DEEPSEEK_API_KEY !== undefined,
     notice: settingsNotice,
+    shortcut: shortcutKeys(keys.shortcut).join(" + "),
+    captureShortcut: shortcutKeys(keys.captureShortcut).join(" + "),
+    shortcutActive: shortcuts.active("shortcut"),
+    captureActive: shortcuts.active("captureShortcut"),
+    api: preferences.api,
+    apiReady: catalog.models.has("api"),
+    explicitApi: catalog.explicit,
+    traits: preferences.persona?.traits,
   };
-  settingsFonts?.(
-    JSON.stringify(view) +
-      "切换到将清空当前对话未发送的草稿和附件会保留回答结束或停止后可以切换请选择已配置的模型或先配置选择后立即生效密钥由本机管理需开始新对话旧记录不会发给新模型",
-  );
-  panel.webview.executeJavascript(
-    "window.arcSettings(" + asciiScript(JSON.stringify(view)) + "," + open + ")",
-  );
+
+  // 历史摘要只进入正在查看的记忆页。其他页面只取状态，不读取本机记录。
+  if (!selection) {
+    const onMemory = settingsPage === "observation";
+    const current = observation.snapshot(onMemory);
+    view.observation = onMemory ? current : { ...current, items: [] };
+  }
+  settingsWindow.update(view, open);
 }
 
 function saveSettings() {
-  settingsNotice = store.save(preferences.model, options.list())
+  settingsNotice = store.save(
+    preferences.model,
+    options.list(),
+    preferences.persona,
+    keys.shortcut,
+    preferences.harness,
+    preferences.display,
+    keys.captureShortcut,
+    preferences.api,
+  )
     ? ""
     : "暂时无法保存，更改仅在本次运行有效。";
   syncSettings();
+}
+
+/** 离开记忆页就让旧页面手里的修订失效，迟到的开始或删除按钮不能继续生效。 */
+function leaveObservationPage() {
+  if (settingsPage === "observation") {
+    observation.invalidateView();
+  }
 }
 
 /** 设置页与托盘共用同一入口。切换前复核会话版本，避免迟到的回调清空新一轮问答。 */
@@ -137,17 +272,104 @@ async function updateSettings(command: unknown) {
   if (!command || typeof command !== "object" || exiting) {
     return;
   }
-  const { kind, id, enabled, sequence, clear } = command as Record<string, unknown>;
+  const { kind, id, enabled, sequence, clear, accelerator } = command as Record<string, unknown>;
   if (kind === "open") {
-    if (selection || session.snapshot().preview) {
+    if (!selection) {
+      settingsWindow.open();
+    }
+    return;
+  }
+  if (kind === "display" && settingsPage === "appearance") {
+    if (await display.select(id)) {
+      preferences.display = display.id();
+      saveSettings();
+    }
+    return;
+  }
+  if (kind === "harness" && settingsPage === "harness") {
+    const { field, value } = command as Record<string, unknown>;
+    if (typeof field !== "string" || !(field === "reset" || Object.hasOwn(defaults, field))) {
       return;
     }
-    if (panel && ready && surface && !quick && !closing) {
-      syncSettings(true);
-    } else {
-      openSettings = true;
-      show(false);
+    const next =
+      field === "reset"
+        ? defaults
+        : readHarness({ ...(preferences.harness ?? defaults), [field]: value });
+    if (next) {
+      preferences.harness = next;
+      saveSettings();
     }
+    return;
+  }
+  if (kind === "page" && settingsPage && typeof id === "string" && id !== settingsPage) {
+    if (
+      [
+        "general",
+        "appearance",
+        "models",
+        "api",
+        "plugins",
+        "observation",
+        "persona",
+        "harness",
+      ].includes(id)
+    ) {
+      leaveObservationPage();
+      recordingShortcut = false;
+      settingsPage = id;
+      syncSettings();
+    }
+    return;
+  }
+  if (kind === "observation") {
+    if (settingsPage === "observation" && !selection) {
+      observation.command(command);
+    }
+    return;
+  }
+  if (kind === "persona") {
+    const { traits } = command as Record<string, unknown>;
+    if (
+      settingsPage !== "persona" ||
+      selection ||
+      typeof traits !== "string" ||
+      traits.length > 240
+    ) {
+      return;
+    }
+
+    const persona = readPersona(traits);
+    if (persona) {
+      preferences.persona = persona;
+    } else {
+      delete preferences.persona;
+    }
+    saveSettings();
+    return;
+  }
+  if (kind === "record" && settingsPage === "general") {
+    // 已注册的组合键会被 Windows 先于 WebView 截获，录制期间不要意外打开选区。
+    recordingShortcut = enabled === true;
+    return;
+  }
+  if (kind === "shortcut" && settingsPage === "general") {
+    if (id !== "shortcut" && id !== "captureShortcut") {
+      return;
+    }
+    if (shortcuts.change(id, accelerator)) {
+      panel?.webview.executeJavascript(
+        "window.arcShortcut(" + JSON.stringify(shortcutKeys(keys.shortcut)) + ")",
+      );
+      saveSettings();
+      menu();
+    } else {
+      settingsNotice = "该组合键无效或已占用。请为两个入口分别选择不同的快捷键。";
+      syncSettings();
+    }
+    return;
+  }
+  if (kind === "api" && settingsPage === "api") {
+    updateApi(command as Record<string, unknown>);
     return;
   }
   if (kind === "toggle") {
@@ -168,6 +390,7 @@ async function updateSettings(command: unknown) {
       selection ||
       view.running ||
       view.preview ||
+      view.screenRequest ||
       sequence !== view.sequence ||
       !session.useModel(target, clear === true)
     ) {
@@ -176,9 +399,87 @@ async function updateSettings(command: unknown) {
       return;
     }
     selected = id as ModelId;
+    observation.use(target);
     preferences.model = selected;
     saveSettings();
   }
+}
+
+/** 只接受独立设置页的显式操作。更新当前连接也要重新核对对话和观察授权。 */
+function updateApi(command: Record<string, unknown>) {
+  const view = session.snapshot();
+  const old = preferences.api;
+  const remove = command.op === "remove";
+  const switching = !remove || selected === "api";
+  if (
+    selection ||
+    view.sequence !== command.sequence ||
+    view.running ||
+    view.preview ||
+    view.searchRequest ||
+    view.screenRequest ||
+    (switching && view.history.length && command.clear !== true)
+  ) {
+    settingsNotice = "对话状态已变化，请结束当前请求后重试。";
+    syncSettings();
+    return;
+  }
+
+  const api = readApi(command.profile);
+  if (remove ? !old || command.clear !== true : command.op !== "save" || !api) {
+    settingsNotice = "请核对 API 地址、协议和模型 ID。只有本机服务可以使用 HTTP 或免密。";
+    syncSettings();
+    return;
+  }
+
+  try {
+    if (remove) {
+      if (switching) {
+        if (!session.useModel(undefined, !!view.history.length)) {
+          throw new Error("无法断开当前模型");
+        }
+        // 保留已选标识，防止下次启动误投到其他服务。
+        selected = undefined;
+        observation.use(undefined);
+      }
+      catalog.models.delete("api");
+      delete preferences.api;
+    } else if (api) {
+      let token = sameApiService(old, api) ? savedApiKey(api) : undefined;
+      if (api.auth !== "none" && (!token || command.replace === true)) {
+        if (!configureApiKey(api)) {
+          settingsNotice = "已取消，原连接保持不变。";
+          syncSettings();
+          return;
+        }
+        token = savedApiKey(api);
+      }
+      const model = connect({ ...api, token: token ?? "" });
+      if (!session.useModel(model, !!view.history.length)) {
+        throw new Error("模型切换失败");
+      }
+      catalog.models.set("api", model);
+      preferences.api = api;
+      preferences.model = selected = "api";
+      observation.use(model);
+    }
+    saveSettings();
+    // 配置文件写入失败时仍需保留旧地址的凭据，避免破坏下次启动。
+    if (!settingsNotice) {
+      settingsNotice = remove ? "已移除自定义 API。" : "已保存并启用，尚未发送请求。";
+      if (
+        old &&
+        (remove || (api && !sameApiService(old, api))) &&
+        savedApiKey(old) &&
+        !forgetApiKey(old)
+      ) {
+        settingsNotice += " 旧密钥未能删除，请检查 Windows 凭据管理器。";
+      }
+    }
+  } catch {
+    settingsNotice = "未能配置 API，请检查密钥格式和 Windows 凭据管理器。";
+  }
+  syncSettings();
 }
 
 /** 退出时先取消截图与模型请求，等待工具回收完毕。 */
@@ -190,23 +491,37 @@ async function quit() {
   exiting = true;
   clearTimeout(settle);
   selection?.abort();
-  session.reset();
-  GlobalShortcut.unregister(key);
+  session.close();
+  shortcuts.release();
   tray.remove();
-  await tools.close();
+  await Promise.allSettled([
+    observation.close(),
+    tools.close(),
+    screenRuntime.close(),
+    display.close(),
+  ]);
   Utils.quit();
 }
 
-/** 先让原生 WebView 接收键盘输入，再把光标交给页面里的文本框。 */
-function focus(win: BrowserWindow) {
+/** 先让页面选中输入框，再将原生键盘焦点交给 WebView。 */
+function showAndFocus(win: BrowserWindow) {
   if (exiting || win !== panel) {
     return;
   }
 
-  focusView(win.ptr);
   win.webview.executeJavascript(
     'if (!document.querySelector("dialog[open]")) { document.getElementById("input")?.focus(); }',
   );
+  if (surface?.quick && session.snapshot().image) {
+    // Electrobun 的 show 会先把焦点设到外层窗口，截图后直接激活编辑器。
+    win.showInactive();
+    if (focusView(win.ptr, true)) {
+      return;
+    }
+  }
+
+  win.show();
+  focusView(win.ptr);
 }
 
 /** 快捷框按最大阅读高度选边。其后只调整可见区域，避免确认或回填截图时突然翻到指针另一侧。 */
@@ -248,7 +563,8 @@ function dimensions(current: ReturnType<typeof layout>) {
     reading = false;
   }
   const { frame, scale, quick } = current;
-  const full = !quick || reading || !!view.preview;
+  const full =
+    !quick || reading || browsing || !!view.preview || !!view.screenRequest || !!view.searchRequest;
   const height = full
     ? frame.height
     : Math.min(frame.height, Math.ceil((view.image ? 252 : view.status ? 186 : 148) * scale));
@@ -272,6 +588,7 @@ function resize(win: BrowserWindow, reset = false) {
   targetHeight = height;
   const mode = {
     quick,
+    capture: reset && quick && !!session.snapshot().image,
     full,
     height,
     origin,
@@ -298,42 +615,59 @@ function dismiss(win: BrowserWindow, reason: "close" | "switch") {
     return;
   }
   closing = reason;
+  browsing = false;
   clearTimeout(settle);
   win.webview.executeJavascript("window.arcHide(" + ++revision + ")");
 }
 
-/** 框选期间隐藏两个入口，回填前核对工具与窗口仍有效。 */
-async function selectArea(win: BrowserWindow, id: string) {
+/** 两种截图共用一个窗口借用。原生窗口关闭时中止当前任务，旧回调不能唤回已销毁的窗口。 */
+async function withHiddenPanel<T>(
+  signal: AbortSignal | undefined,
+  run: (signal: AbortSignal) => Promise<T | undefined>,
+  accept?: (image: T) => void,
+  direct = false,
+) {
+  const win = panel;
   if (
+    !win ||
     selection ||
     closing ||
-    !surface ||
-    win !== panel ||
     exiting ||
-    !tools.list().some((tool) => tool.id === id)
+    signal?.aborted ||
+    (!direct && (!ready || !surface))
   ) {
     return;
   }
+
   const job = new AbortController();
+  const life = signal ? AbortSignal.any([signal, job.signal]) : job.signal;
+  let restore = !!surface || pendingOpen;
   selection = job;
   clearTimeout(settle);
   surface = undefined;
   revision++;
-  win.hide();
-  dock?.show(false);
   try {
-    const image = await tools.run(id, job.signal);
-    if (image && win === panel && !job.signal.aborted) {
-      session.attach(image);
+    win.hide();
+    settingsWindow.conceal();
+    dock?.show(false);
+    const image = await run(life);
+    if (image && win === panel && !life.aborted && !exiting) {
+      // 回填发生在窗口隐藏期间，首次呈现就按带图高度展开，避免空框闪现。
+      accept?.(image);
+      restore = true;
+      return image;
     }
   } catch (error) {
-    if (!job.signal.aborted && win === panel) {
-      const text = error instanceof ChatError ? error.message : "截图已停止，请重试。";
-      win.webview.executeJavascript("window.arcNotice(" + asciiScript(JSON.stringify(text)) + ")");
+    if (!life.aborted && win === panel && !exiting) {
+      throw error;
     }
   } finally {
     selection = undefined;
-    if (win === panel && !exiting) {
+    if (!exiting) {
+      settingsWindow.restore();
+      syncSettings();
+    }
+    if (restore && win === panel && !exiting) {
       present(win);
     } else if (!exiting) {
       dock?.show(dockEnabled);
@@ -341,9 +675,79 @@ async function selectArea(win: BrowserWindow, id: string) {
   }
 }
 
+/** 手动选区只填入编辑器，不能完成单次看屏的确认。 */
+async function selectArea(id: string, direct = false) {
+  const view = session.snapshot();
+  if (
+    selection ||
+    closing ||
+    exiting ||
+    browsing ||
+    view.searchRequest ||
+    view.screenRequest ||
+    view.preview ||
+    view.running ||
+    !tools.list().some((tool) => tool.id === id)
+  ) {
+    return;
+  }
+
+  // 首次使用时让隐藏的编辑器和原生选区并行加载。取消时不弹出新面板。
+  if (direct && !panel) {
+    quick = true;
+    cursor = Screen.getCursorScreenPoint();
+    createPanel();
+  }
+  const win = panel;
+  try {
+    await withHiddenPanel(
+      undefined,
+      (signal) => tools.run(id, signal),
+      (image) => {
+        if (direct) {
+          quick = true;
+          reading = false;
+          cursor = Screen.getCursorScreenPoint();
+        }
+        session.attach(image);
+      },
+      direct,
+    );
+  } catch (error) {
+    if (win && win === panel && !exiting) {
+      const text = error instanceof ChatError ? error.message : "截图已停止，请重试。";
+      if (surface) {
+        win.webview.executeJavascript(
+          "window.arcNotice(" + asciiScript(JSON.stringify(text)) + ")",
+        );
+      } else {
+        await Utils.showMessageBox({ title: "Arc · 截图", message: text });
+      }
+    }
+  }
+}
+
+/** 粘贴的图片与手动选区走同一条附件路径，同样不能完成单次看屏的确认。 */
+function pasteImage(win: BrowserWindow, data: unknown) {
+  const view = session.snapshot();
+  if (win !== panel || view.searchRequest || view.screenRequest || view.preview || view.running) {
+    return;
+  }
+  try {
+    session.attach(pastedAttachment(data));
+  } catch (error) {
+    const text = error instanceof ChatError ? error.message : "粘贴失败，请重试。";
+    win.webview.executeJavascript("window.arcNotice(" + asciiScript(JSON.stringify(text)) + ")");
+  }
+}
+
 /** 隐藏时就设置目标区域。胶囊到面板的过渡由页面透明裁剪完成。 */
 function present(win: BrowserWindow) {
-  if (!ready || win !== panel || exiting || selection) {
+  if (win !== panel || exiting || selection) {
+    return;
+  }
+  pendingOpen = !ready;
+  if (pendingOpen) {
     return;
   }
 
@@ -365,21 +769,17 @@ function present(win: BrowserWindow) {
     win.setFrame(frame.x, frame.y, frame.width, frame.height);
   }
 
-  // Windows 重新置顶胶囊时可能抢走焦点，最后再激活编辑器。
+  // 胶囊只恢复置顶，键盘焦点始终交给编辑器。
   dock?.show(dockEnabled && quick);
   if (reset) {
     clip(win, next, dimensions(next).height);
   }
 
-  // Windows 显示窗口时可能重置区域，随后由 resize 写入完整的目标范围。
-  win.show();
-  if (!reset) {
-    win.activate();
-  }
+  showAndFocus(win);
 
+  // Windows 显示窗口时可能重置区域，随后由 resize 写入完整的目标范围。
   targetHeight = 0;
   resize(win, reset);
-  focus(win);
 }
 
 function sameFrame(a: BrowserWindow["frame"], b: BrowserWindow["frame"]) {
@@ -390,7 +790,12 @@ function sameFrame(a: BrowserWindow["frame"], b: BrowserWindow["frame"]) {
 function navigate(win: BrowserWindow, action: string, value: unknown) {
   if (action === "ready" && !ready) {
     ready = true;
-    present(win);
+    if (pendingOpen) {
+      present(win);
+    }
+  } else if (action === "browse") {
+    browsing = value === true;
+    resize(win);
   } else if (action === "expand") {
     show(false);
   } else if (action === "dismiss") {
@@ -398,10 +803,6 @@ function navigate(win: BrowserWindow, action: string, value: unknown) {
   } else if (action === "settled" && value === revision && surface && !closing) {
     clearTimeout(settle);
     clip(win, surface, targetHeight);
-    if (openSettings && !quick) {
-      openSettings = false;
-      syncSettings(true);
-    }
   } else if (action === "collapse" && value === revision && closing) {
     // Windows 宿主销毁原生容器与异步移除 WebView 存在竞态。收起只隐藏同一个编辑器，退出时释放。
     win.hide();
@@ -423,9 +824,6 @@ function show(nearCursor = false) {
   }
 
   quick = nearCursor;
-  if (quick) {
-    openSettings = false;
-  }
   reading = false;
   cursor = quick ? Screen.getCursorScreenPoint() : undefined;
   // 用户可在面板外完成首次设置。只在会话为空时发现新凭据，已有对话保留原服务。
@@ -438,15 +836,17 @@ function show(nearCursor = false) {
     !view.history.length &&
     !view.running &&
     !view.draft &&
-    !view.preview
+    !view.preview &&
+    !view.screenRequest
   ) {
     const saved = savedDeepSeekKey();
     if (saved) {
       savedKey = saved;
-      catalog = modelCatalog(process.env, saved);
+      catalog = loadCatalog();
       const next = catalog.initial && catalog.models.get(catalog.initial);
       if (next && session.useModel(next)) {
         selected = catalog.initial;
+        observation.use(next);
       }
     }
   }
@@ -456,6 +856,12 @@ function show(nearCursor = false) {
     return;
   }
 
+  pendingOpen = true;
+  createPanel();
+}
+
+/** 创建后保持隐藏，只有明确的唤起请求或截图完成才交付焦点。 */
+function createPanel() {
   const token = crypto.randomUUID().replaceAll("-", "");
   const initial = layout();
   const win = new BrowserWindow({
@@ -470,6 +876,8 @@ function show(nearCursor = false) {
     styleMask: { Resizable: false },
   });
 
+  // 面板与胶囊都是浮动入口，不占任务栏按钮，展开和收起时任务栏保持不动。
+  hideFromTaskbar(win.ptr);
   // 原生宿主在创建 WebView 期间仍可能短暂显示 HWND。尽早隐藏并设好首帧裁剪。
   win.hide();
   clip(win, initial, dimensions(initial).height);
@@ -478,12 +886,11 @@ function show(nearCursor = false) {
   const dom = "dom-ready-" + win.webview.id;
   const channel = "host-message-" + win.webview.id;
   const fonts = windowFonts((js) => win.webview.executeJavascript(js));
-  settingsFonts = fonts;
   const drag = windowDrag(win);
   const handle = panelActions(
     session,
     token,
-    (id) => void selectArea(win, id),
+    (id) => void selectArea(id),
     (action, value) => {
       if (action !== "drag") {
         navigate(win, action, value);
@@ -527,28 +934,45 @@ function show(nearCursor = false) {
     },
     fonts,
     (command) => {
-      if (ready && surface && !closing) {
-        void updateSettings(command);
+      if (ready && surface && !closing && (command as { kind?: unknown } | null)?.kind === "open") {
+        void updateSettings({ kind: "open" });
       }
     },
+    (data) => pasteImage(win, data),
+    (url) => Utils.openExternal(url),
   );
   const message = (event: { data: { detail: unknown } }) => {
-    // 隐藏期间拒绝迟到的交互。首次就绪消息仍需要进入，以完成首次展示。
-    if (win === panel && (!ready || surface) && !selection && !exiting) {
-      handle(event.data.detail);
+    if (win !== panel || exiting || (ready && (!surface || selection))) {
+      return;
     }
+    // 尚未显示和即将收起时仅接纳对应的生命周期事件，迟到的确认不能启动截图或发送。
+    const detail = event.data.detail;
+    const action = (detail as { action?: unknown } | null)?.action;
+    if ((!ready && action !== "ready") || (closing && action !== "collapse")) {
+      return;
+    }
+    handle(detail);
   };
 
   let detach: (() => void) | undefined;
+  let detachDisplay: (() => void) | undefined;
   const loaded = () => {
     if (win !== panel || exiting) {
       return;
     }
-    fonts(panelLabels);
+    detachDisplay?.();
+    detachDisplay = display.attach("panel", (js) => win.webview.executeJavascript(js));
+    fonts(
+      panelLabels +
+        "系统提示词请先切回原模型删除确认检索词仅把下方发给摘要会随问题和对话前文暂无其他论文搜索网页移除图片加载不支持的图片地址失败",
+    );
     detach?.();
     const render = renderer((js) => win.webview.executeJavascript(js));
     win.webview.executeJavascript(
       "window.arcTools(" + asciiScript(JSON.stringify(tools.list())) + ")",
+    );
+    win.webview.executeJavascript(
+      "window.arcShortcut(" + JSON.stringify(shortcutKeys(keys.shortcut)) + ")",
     );
     let previousAnswer = "";
     detach = session.observe((view) => {
@@ -558,13 +982,19 @@ function show(nearCursor = false) {
           // 流式追加时只查找新增字形，不重复扫描整段对话。
           fonts(answer.slice(previousAnswer.length));
         } else {
-          fonts(view.target + view.draft + answer);
+          fonts(view.target + view.draft + answer + (view.searchRequest?.query ?? ""));
+          for (const item of view.conversations ?? []) {
+            fonts(item.title + item.target);
+          }
           for (const message of view.history) {
             fonts(message.text);
+            for (const source of message.sources ?? []) {
+              fonts(source.title);
+            }
           }
         }
         previousAnswer = answer;
-        fonts(view.status);
+        fonts(view.status + (view.storageIssue ?? "") + (view.preview?.system ?? ""));
         resize(win);
         render(view);
       }
@@ -578,10 +1008,11 @@ function show(nearCursor = false) {
     events.off(dom, loaded);
     events.off(channel, message);
     detach?.();
+    detachDisplay?.();
     if (panel === win) {
-      settingsFonts = undefined;
       clearTimeout(settle);
       ready = false;
+      pendingOpen = false;
       surface = undefined;
       closing = undefined;
       panel = undefined;
@@ -629,7 +1060,14 @@ async function setupDeepSeek() {
     return;
   }
   const view = session.snapshot();
-  if (view.history.length || view.running || view.preview || selection) {
+  if (
+    view.history.length ||
+    view.running ||
+    view.preview ||
+    view.screenRequest ||
+    view.searchRequest ||
+    selection
+  ) {
     await Utils.showMessageBox({
       title: "Arc · 设置 DeepSeek",
       message: "请先结束当前请求或预览。有历史记录时，请点加号开始新对话后再切换模型。",
@@ -640,14 +1078,15 @@ async function setupDeepSeek() {
   try {
     if (configureDeepSeek()) {
       savedKey = savedDeepSeekKey();
-      catalog = modelCatalog(process.env, savedKey);
+      catalog = loadCatalog();
       const model = catalog.models.get("deepseek-flash");
       if (!model || !session.useModel(model)) {
         throw new Error("凭据未生效");
       }
       preferences.model = selected = "deepseek-flash";
+      observation.use(model);
       saveSettings();
-      if (!surface) {
+      if (!surface && !settingsPage) {
         show(false);
       }
     }
@@ -670,6 +1109,12 @@ function menu() {
   tray.setMenu([
     { type: "normal", label: "展开 Arc", action: "open" },
     { type: "normal", label: "设置…", action: "settings" },
+    {
+      type: "normal",
+      label: observing ? "正在观察 · 停止后台观察" : "后台观察已关闭",
+      action: "stop-observation",
+      enabled: observing,
+    },
     { type: "normal", label: "移回右下角", action: "reset-position" },
     { type: "normal", label: "设置 DeepSeek…", action: "deepseek" },
     {
@@ -679,26 +1124,44 @@ function menu() {
       enabled: quiet || !!dock?.canPreview(),
     },
     { type: "normal", label: dockEnabled ? "隐藏胶囊" : "显示胶囊", action: "dock" },
+    {
+      type: "normal",
+      label:
+        "截图提问" +
+        (shortcuts.active("captureShortcut")
+          ? "    " + shortcutKeys(keys.captureShortcut).join(" + ")
+          : ""),
+      action: "quick-capture",
+      enabled: installed,
+    },
     { type: "normal", label: installed ? "停用截图插件" : "启用截图插件", action: "capture" },
     { type: "normal", label: "演示会议草稿（合成）", action: "demo" },
     { type: "normal", label: "退出 Arc", action: "quit" },
   ]);
 }
 
-if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
+if (!tray.ptr) {
   void quit();
 } else {
-  dock = createDock(session, () => show(false), menu);
+  shortcuts.start();
+  observation.use(selected && catalog.models.get(selected));
+  dock = createDock(session, () => show(false), menu, display);
   if (!dockEnabled) {
     dock.show(false);
   }
-  if (preferences.switches[snip.id] !== false) {
-    tools.enable(snip);
-  }
+  plugins.restore(preferences.switches);
   menu();
   tray.on("tray-clicked", (event) => {
     const { action } = (event as { data: { action: string } }).data;
     switch (action) {
+      case "stop-observation": {
+        // 停止只需要状态和修订号，托盘无需取得任何记忆内容。
+        const state = observation.snapshot(false);
+        if (state.active) {
+          observation.command({ kind: "observation", op: "stop", revision: state.revision });
+        }
+        break;
+      }
       case "settings":
         void updateSettings({ kind: "open" });
         break;
@@ -722,6 +1185,9 @@ if (!tray.ptr || !GlobalShortcut.register(key, () => show(true))) {
         break;
       case "dock":
         void updateSettings({ kind: "toggle", id: "dock", enabled: !dockEnabled });
+        break;
+      case "quick-capture":
+        void selectArea(snip.id, true);
         break;
       case "capture":
         void updateSettings({

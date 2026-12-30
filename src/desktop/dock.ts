@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { ChatSession } from "../chat/session";
+import type { DisplayService } from "./display";
 import template from "./dock.html" with { type: "text" };
 import { windowFonts } from "./fonts";
 import { BrowserWindow, events, Screen } from "./host";
@@ -7,9 +8,15 @@ import { aroundPill, constrain, contour, type Point, place } from "./layout";
 import { displayAt, windowDrag } from "./move";
 import { asciiScript } from "./panel";
 import { roundWindow } from "./shape";
+import { hideFromTaskbar, pinWithoutFocus } from "./taskbar";
 
 /** 常驻视图只接收忙闲状态和本地搭话示例，不能取得对话或选区。 */
-export function createDock(session: ChatSession, expand: () => void, refreshMenu: () => void) {
+export function createDock(
+  session: ChatSession,
+  expand: () => void,
+  refreshMenu: () => void,
+  display: DisplayService,
+) {
   const token = crypto.randomUUID().replaceAll("-", "");
   const script = readFileSync("../Resources/app/dock.js", "utf8");
   const html = String(template)
@@ -40,6 +47,7 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
   let open = false;
   let revision = 0;
   let quiet: ReturnType<typeof setTimeout> | undefined;
+  let detachDisplay: (() => void) | undefined;
   let detach: (() => void) | undefined;
   const channel = "host-message-" + win.webview.id;
   const execute = (js: string) => win.webview.executeJavascript(js);
@@ -60,6 +68,8 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     roundWindow(win.ptr, region, region.radius, region.x, region.y);
   }
 
+  // 胶囊不占任务栏按钮，与主面板交接时任务栏保持不动。
+  hideFromTaskbar(win.ptr);
   win.hide();
   clip(0);
 
@@ -105,7 +115,7 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     bubble(false, true);
     if (enabled) {
       win.showInactive();
-      win.setAlwaysOnTop(true);
+      pinWithoutFocus(win.ptr);
       clip(0);
     } else {
       win.hide();
@@ -178,6 +188,7 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
 
   events.on(channel, click);
   events.once("dom-ready-" + win.webview.id, () => {
+    detachDisplay = display.attach("dock", execute);
     fonts("Arc回答中已回答");
     ready = true;
     detach = session.observe((view) => {
@@ -200,6 +211,7 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     ready = false;
     clearTimeout(quiet);
     detach?.();
+    detachDisplay?.();
     events.off(channel, click);
   });
   return {
@@ -210,5 +222,6 @@ export function createDock(session: ChatSession, expand: () => void, refreshMenu
     preview: () => bubble(true),
     isQuiet: () => !!quiet,
     resume,
+    handle: () => win.ptr,
   };
 }

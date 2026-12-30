@@ -2,9 +2,23 @@ import { expect, test } from "bun:test";
 import { fontIndex } from "../src/desktop/fonts";
 import { aroundPill, constrain, contour, fitQuick, place } from "../src/desktop/layout";
 import { modelFamily } from "../src/desktop/model-icon";
-import { advance } from "../src/desktop/motion";
+import { advance, advanceEntrance } from "../src/desktop/motion";
 import { createTools } from "../src/desktop/tools";
 import { screenshot } from "../src/plugins/screenshot";
+
+test("截图过渡在首次绘制暂停后仍有中间帧，稳定刷新时按实际时间完成", () => {
+  let elapsed = 0;
+  for (const delta of [-2, 6, 10, 108]) {
+    elapsed = advanceEntrance(elapsed, delta);
+  }
+  expect(elapsed).toBeCloseTo(16 + 1000 / 60);
+
+  for (let i = 0; i < 8; i++) {
+    elapsed = advanceEntrance(elapsed, 16);
+  }
+  expect(elapsed).toBe(160);
+  expect(advanceEntrance(0, 8)).toBe(8);
+});
 
 test("胶囊停在工作区右下，快捷框按鼠标位置和缩放翻转", () => {
   const work = { x: 0, y: 0, width: 2560, height: 1380 };
@@ -62,6 +76,33 @@ test("桌面工具拒绝未知权限、非用户触发和不兼容协议", async
 
 const pixel =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+test("截图工具等待用户确认，取消不回填，确认只附上一张选区图", async () => {
+  const tools = createTools(() => {});
+  let finish!: (image?: Uint8Array) => void;
+  const tool = screenshot(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  try {
+    tools.enable(tool);
+    await Bun.sleep(0);
+    const signal = new AbortController().signal;
+
+    const cancelled = tools.run(tool.id, signal);
+    finish();
+    expect(await cancelled).toBeUndefined();
+
+    const confirmed = tools.run(tool.id, signal);
+    expect(await tools.run(tool.id, signal)).toBeUndefined();
+    finish(Buffer.from(pixel, "base64"));
+    expect(await confirmed).toBe("data:image/png;base64," + pixel);
+  } finally {
+    await tools.close();
+  }
+});
 
 test("宿主丢弃链接、残缺 PNG 和超出像素限制的截图", async () => {
   const tools = createTools(() => {});

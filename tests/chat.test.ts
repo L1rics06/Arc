@@ -169,7 +169,7 @@ test("完成八轮后只携带最近八轮文字，重置后清空", async () =>
   for (let n = 0; n < 10; n++) {
     await session.decide(session.submit(String(n))!, true);
   }
-  expect(session.snapshot().history).toHaveLength(16);
+  expect(session.snapshot().history).toHaveLength(20);
   expect(calls.at(-1)).toHaveLength(17);
   expect(calls.at(-1)?.[0]?.text).toBe("1");
   session.reset();

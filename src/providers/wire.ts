@@ -59,15 +59,20 @@ export function requestBody(
   protocol: Protocol,
   model: string,
   messages: readonly ChatMessage[],
+  system?: string,
+  maxTokens = 2048,
 ): object {
   const toContent = protocol === "messages" ? anthropicContent : openaiContent;
+  const turns = messages.map((m) => ({ role: m.role, content: toContent(m) }));
   return {
     model,
-    max_tokens: 2048,
+    max_tokens: maxTokens,
     stream: true,
     // 桌面短问默认直接回答，避免推理阶段耗尽本轮输出预算。
     ...(protocol === "deepseek" ? { thinking: { type: "disabled" } } : {}),
-    messages: messages.map((m) => ({ role: m.role, content: toContent(m) })),
+    ...(protocol === "messages" && system ? { system } : {}),
+    messages:
+      protocol !== "messages" && system ? [{ role: "system", content: system }, ...turns] : turns,
   };
 }
 
@@ -94,6 +99,9 @@ export function decodeEvent(protocol: Protocol, data: string): Event {
   }
   if (isAnthropic) {
     // 只有 message_stop 是真正结束，message_delta 的 stop_reason 不算
+    if (obj.type === "message_delta" && asObject(obj.delta)?.stop_reason === "max_tokens") {
+      throw new ChatError("达到输出上限，未完整回答。请提高上限或缩小提问范围。");
+    }
     if (obj.type === "message_stop") {
       return { done: true };
     }
@@ -109,6 +117,9 @@ export function decodeEvent(protocol: Protocol, data: string): Event {
   // choices 可能缺失或为空数组，越界与形状不符统一回落成 undefined
   const choices = Array.isArray(obj.choices) ? (obj.choices as unknown[]) : [];
   const choice = asObject(choices[0]);
+  if (choice?.finish_reason === "length") {
+    throw new ChatError("达到输出上限，未完整回答。请提高上限或缩小提问范围。");
+  }
   if (protocol === "deepseek" && choice?.finish_reason && choice.finish_reason !== "stop") {
     throw new ChatError("DeepSeek 未完整回答，本轮未加入历史。");
   }

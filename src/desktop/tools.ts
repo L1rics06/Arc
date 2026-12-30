@@ -1,27 +1,7 @@
 import { Context, type Fiber } from "cordis";
 
-import { ChatError } from "../chat/contracts";
 import { isId, type SelectionTool, type ToolView } from "../contracts";
-
-/** 只有宿主能构造附件地址。先检查 PNG 的签名、头部、尺寸和结束块，拒收路径或链接。 */
-function attachment(bytes: Uint8Array) {
-  if (!(bytes instanceof Uint8Array) || bytes.length < 57 || bytes.length > 4 * 1024 * 1024) {
-    throw new ChatError("截图数据无效或超过 4 MiB，请重新选择。");
-  }
-  const png = Buffer.from(bytes);
-  const width = png.readUInt32BE(16);
-  const height = png.readUInt32BE(20);
-  if (
-    png.subarray(0, 16).toString("hex") !== "89504e470d0a1a0a0000000d49484452" ||
-    png.subarray(-12).toString("hex") !== "0000000049454e44ae426082" ||
-    !width ||
-    !height ||
-    width * height > 12_000_000
-  ) {
-    throw new ChatError("截图格式或尺寸无效，请重新选择。");
-  }
-  return "data:image/png;base64," + png.toString("base64");
-}
+import { attachment } from "../runtime/png";
 
 /** 挂载前核对协议。新权限和输出类型必须先由宿主实现，不能靠插件自报获得。 */
 function definition(tool: SelectionTool) {

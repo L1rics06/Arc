@@ -61,3 +61,14 @@ export type Loaders = ReadonlyMap<string, () => Promise<Plugin>>;
 export function isId(value: unknown): value is string {
   return typeof value === "string" && /^[a-z][a-z0-9.-]{0,63}$/.test(value);
 }
+
+export type DisplaySurface = "panel" | "dock" | "settings";
+
+/** 受信外观插件只提供本地样式，不取得聊天、凭据、窗口句柄和事件通道。 */
+export interface DisplayPlugin {
+  readonly id: string;
+  readonly label: string;
+  readonly apiVersion: 1;
+  readonly styles: Readonly<Record<DisplaySurface, string>>;
+  readonly preview: { readonly background: string; readonly ink: string; readonly bubble: string };
+}

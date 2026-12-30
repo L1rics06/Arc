@@ -1,6 +1,6 @@
 import type { SelectionTool } from "../contracts";
 
-/** 只在用户点击工具时调用宿主提供的单次选区能力。 */
+/** 仅响应用户点击或全局截图快捷键，两种入口都只返回本轮选区。 */
 export function screenshot(select: SelectionTool["select"]): SelectionTool {
   return Object.freeze({
     id: "capture",

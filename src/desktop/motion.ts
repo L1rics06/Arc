@@ -4,6 +4,7 @@ import { drawOutline } from "./outline";
 export type Surface = {
   size: { width: number; height: number };
   quick: boolean;
+  capture?: boolean;
   full: boolean;
   origin: string;
   height: number;
@@ -12,6 +13,48 @@ export type Surface = {
 };
 
 type Spring = { position: number; velocity: number };
+
+const entranceMs = 160;
+
+/** 首次唤醒 WebView2 时可能停帧过百毫秒。限制单帧推进量，避免直接跳到动画末尾。 */
+export function advanceEntrance(elapsed: number, delta: number) {
+  const step = delta > 1000 / 30 ? 1000 / 60 : Math.max(0, delta);
+  return Math.min(entranceMs, elapsed + step);
+}
+
+/** 仅调整截图过渡的视觉进度，布局、焦点和输入都不依赖动画完成。 */
+function revealCapture(origin: string, reduced: boolean) {
+  document.body.style.transformOrigin = origin;
+  const animation = document.body.animate(
+    reduced
+      ? [{ opacity: 0.6 }, { opacity: 1 }]
+      : [
+          { opacity: 0.4, transform: "scale(0.95)" },
+          { opacity: 1, transform: "scale(1)" },
+        ],
+    { duration: entranceMs, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+  );
+
+  animation.pause();
+  let elapsed = 0;
+  let previous = performance.now();
+  let frame = requestAnimationFrame(draw);
+  function draw(time: number) {
+    elapsed = advanceEntrance(elapsed, time - previous);
+    previous = time;
+    if (elapsed === entranceMs) {
+      animation.cancel();
+      return;
+    }
+    animation.currentTime = elapsed;
+    frame = requestAnimationFrame(draw);
+  }
+
+  return () => {
+    cancelAnimationFrame(frame);
+    animation.cancel();
+  };
+}
 
 /** 临界阻尼的解析解。改向只替换目标，保留当前位置和速度，不依赖显示器刷新率。 */
 export function advance(state: Spring, target: number, seconds: number, speed: number): Spring {
@@ -37,14 +80,26 @@ export function createMotion(send: (action: string, value: unknown) => void) {
   let spring: Spring;
   let closing = false;
   let tick = 0;
+  let guard: ReturnType<typeof setTimeout> | undefined;
+  let done = false;
   let previous = 0;
   let lastHeight = -1;
+  let cancelEntrance: (() => void) | undefined;
+
+  // 隐藏或失焦的 WebView 会停发动画帧，但定时器只会降频不会停止。
+  // 帧停顿时由定时器按真实时长推进弹簧，保证布局最终落到目标值。
+  function pump() {
+    cancelAnimationFrame(tick);
+    clearTimeout(guard);
+    tick = requestAnimationFrame(draw);
+    guard = setTimeout(() => draw(performance.now()), 150);
+  }
 
   function draw(time: number) {
     const { quick, height, pill, revision } = surface;
     const target = closing ? pill.height : height;
-    // WebView 恢复可见或主线程短暂停顿时，避免在同一帧补完所有位移。
-    const dt = Math.min(0.022, Math.max(0, time - previous) / 1000);
+    // 短暂停顿仍逐段动画；挂起恢复后的长间隔直接落向目标，避免停在半高。
+    const dt = Math.min(0.3, Math.max(0, time - previous) / 1000);
     previous = time;
     spring = reduced.matches
       ? { position: target, velocity: 0 }
@@ -80,10 +135,22 @@ export function createMotion(send: (action: string, value: unknown) => void) {
     }
 
     if (spring.position !== target || spring.velocity !== 0) {
-      tick = requestAnimationFrame(draw);
-    } else if (closing) {
-      // 先把最后一个胶囊帧交给合成器，再交还常驻窗口。
-      tick = requestAnimationFrame(() => send("collapse", revision));
+      pump();
+      return;
+    }
+    if (done) {
+      return;
+    }
+    done = true;
+    if (closing) {
+      // 先把最后一个胶囊帧交给合成器，再交还常驻窗口；帧停顿时由定时器兜底。
+      const handOver = () => {
+        cancelAnimationFrame(tick);
+        clearTimeout(guard);
+        send("collapse", revision);
+      };
+      tick = requestAnimationFrame(handOver);
+      guard = setTimeout(handOver, 180);
     } else {
       send("settled", revision);
     }
@@ -91,6 +158,8 @@ export function createMotion(send: (action: string, value: unknown) => void) {
 
   function start() {
     cancelAnimationFrame(tick);
+    clearTimeout(guard);
+    done = false;
     lastHeight = -1;
     previous = performance.now();
     draw(previous);
@@ -99,8 +168,10 @@ export function createMotion(send: (action: string, value: unknown) => void) {
   return {
     show(next: Surface, reset: boolean) {
       surface = next;
+      cancelEntrance?.();
       if (reset || !spring) {
-        spring = { position: next.pill.height, velocity: 0 };
+        // 截图完成时编辑器立即达到可输入尺寸，整框从松手的一角展开，不让光标跟着高度移动。
+        spring = { position: next.capture ? next.height : next.pill.height, velocity: 0 };
       }
       closing = false;
       echo.hidden = next.quick;
@@ -112,8 +183,10 @@ export function createMotion(send: (action: string, value: unknown) => void) {
         (next.pill.offset?.y ?? next.size.height - next.pill.height) / devicePixelRatio + "px";
       document.body.classList.toggle("bottom", next.origin.endsWith("bottom"));
       start();
+      cancelEntrance = next.capture ? revealCapture(next.origin, reduced.matches) : undefined;
     },
     hide(revision: number) {
+      cancelEntrance?.();
       surface.revision = revision;
       closing = true;
       start();

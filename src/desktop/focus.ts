@@ -3,6 +3,7 @@ import { dlopen, type Pointer, ptr } from "bun:ffi";
 // Electrobun 1.18.1 Windows x64 的 BrowserWindow.ptr 为 HWND。
 const user = dlopen("user32.dll", {
   GetForegroundWindow: { args: [], returns: "ptr" },
+  SetForegroundWindow: { args: ["ptr"], returns: "i32" },
   IsWindowVisible: { args: ["ptr"], returns: "i32" },
   FindWindowExW: { args: ["ptr", "ptr", "ptr", "ptr"], returns: "ptr" },
   GetWindowThreadProcessId: { args: ["ptr", "ptr"], returns: "u32" },
@@ -26,9 +27,10 @@ function ownerThread(hwnd: Pointer) {
   return pid[0] === process.pid ? tid : 0;
 }
 
-/** 仅向当前进程的前台面板交付焦点，窗口归属或层级不符时立即退出。 */
-export function focusView(root: Pointer) {
-  if (user.GetForegroundWindow() !== root) {
+/** 仅在用户完成截图时允许主动切到面板。其他调用只能交付已在前台的窗口。 */
+export function focusView(root: Pointer, activate = false) {
+  const foreground = user.GetForegroundWindow();
+  if (!activate && foreground !== root) {
     return false;
   }
 
@@ -48,10 +50,14 @@ export function focusView(root: Pointer) {
 
   try {
     // 连接输入队列期间用户可能切换到其他窗口。
-    if (user.GetForegroundWindow() !== root || !user.IsChild(root, view)) {
+    if (user.GetForegroundWindow() !== foreground || !user.IsChild(root, view)) {
       return false;
     }
+    // 先让输入队列记住 WebView，再切前台。否则首个按键可能被外层窗口吞掉。
     user.SetFocus(view);
+    if (activate && user.GetForegroundWindow() !== root) {
+      return !!user.SetForegroundWindow(root);
+    }
   } finally {
     if (worker !== gui) {
       user.AttachThreadInput(worker, gui, 0);

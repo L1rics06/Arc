@@ -5,6 +5,11 @@
 *.ps1 text eol=lf
 *.md text eol=lf
 *.html text eol=lf
+*.xaml text eol=lf
+*.cs text eol=lf
+*.css text eol=lf
+# 补丁中的空白属于上游原文和 diff 上下文。
+*.patch text eol=lf -whitespace
 .editorconfig text eol=lf
 .gitattributes text eol=lf
 bun.lock text eol=lf

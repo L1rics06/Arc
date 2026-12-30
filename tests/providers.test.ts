@@ -168,6 +168,7 @@ test("DeepSeek 只在确认后发送截图，流中只展示回答，追问不�
     stream: true,
     thinking: { type: "disabled" },
     messages: [
+      { role: "system", content: expect.stringContaining("你是 Arc") },
       {
         role: "user",
         content: [
@@ -182,6 +183,7 @@ test("DeepSeek 只在确认后发送截图，流中只展示回答，追问不�
   await session.decide(session.submit("然后呢？")!, true);
   expect(calls[1]).toMatchObject({
     messages: [
+      { role: "system", content: expect.stringContaining("你是 Arc") },
       { role: "user", content: "图里有什么？" },
       { role: "assistant", content: "合成回答" },
       { role: "user", content: "然后呢？" },

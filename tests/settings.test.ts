@@ -81,7 +81,7 @@ test("新增能力沿用同一组开关，拒绝重复标识、未知选项和�
     label: "合成工具",
     hint: "仅用于测试",
     icon: "crop",
-    group: "capabilities",
+    group: "plugins",
     read: () => enabled,
     apply(value) {
       enabled = value;
@@ -96,7 +96,7 @@ test("新增能力沿用同一组开关，拒绝重复标识、未知选项和�
   expect(registry.list()[0]).not.toHaveProperty("apply");
 });
 
-test("偏好仅保存版本、型号标识和开关，兼容损坏的文件", () => {
+test("未定制人格时偏好仅保存版本、型号标识和开关，兼容损坏的文件", () => {
   const dir = mkdtempSync(join(tmpdir(), "arc-test-"));
   const path = join(dir, "settings.json");
   try {
@@ -115,6 +115,11 @@ test("偏好仅保存版本、型号标识和开关，兼容损坏的文件", ()
     expect(preferenceStore(path).read()).toEqual({ model: "glm", switches: { dock: false } });
     writeFileSync(path, '{"version":1,"model":"untrusted","switches":{"dock":"false"}}');
     expect(store.read()).toEqual({ switches: {} });
+    expect(store.save("glm", [], { traits: "  干脆利落  " })).toBe(true);
+    expect(preferenceStore(path).read().persona).toEqual({ traits: "干脆利落" });
+
+    expect(store.save("glm", [])).toBe(true);
+    expect(store.read().persona).toBeUndefined();
     writeFileSync(path, "not json");
     expect(store.read()).toEqual({ switches: {} });
   } finally {
@@ -157,4 +162,29 @@ test("旧窗口不能通过设置通道发起模型切换", () => {
   expect(calls).toBeEmpty();
   receive({ ...command, token: "current" });
   expect(calls).toEqual([command.value]);
+});
+
+test("自定义快捷键按规范形式保存并恢复，默认值不写入，无效值回到默认", () => {
+  const dir = mkdtempSync(join(tmpdir(), "arc-test-"));
+  const path = join(dir, "settings.json");
+  try {
+    const store = preferenceStore(path);
+
+    // 操作：先存默认组合键，再存带大小写与别名的自定义组合键。
+    expect(store.save("glm", [], undefined, "Control+Alt+F9")).toBe(true);
+    expect(JSON.parse(readFileSync(path, "utf8"))).not.toHaveProperty("shortcut");
+    expect(store.save("glm", [], undefined, "alt+ctrl+k")).toBe(true);
+
+    // 断言：文件原样记录宿主给的值，读取时收敛为规范形式。
+    expect(JSON.parse(readFileSync(path, "utf8")).shortcut).toBe("alt+ctrl+k");
+    expect(preferenceStore(path).read().shortcut).toBe("Control+Alt+K");
+
+    // 无法规范化或会被宿主误解析的组合不能恢复成快捷键。
+    for (const bad of ["F9", "Shift+A", "Foo+F9", 42, ""]) {
+      writeFileSync(path, JSON.stringify({ version: 1, shortcut: bad }));
+      expect(preferenceStore(path).read().shortcut).toBeUndefined();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

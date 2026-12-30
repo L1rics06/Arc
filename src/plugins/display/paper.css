@@ -1,0 +1,115 @@
+/* 纸页 · 柔和浅色背景与墨绿色重点。 */
+:root {
+  color-scheme: light;
+  --ink: #202d2b;
+  --muted: #596b67;
+  --accent: #12675e;
+  --on-accent: white;
+  --line: #20383224;
+  --press: #2855480c;
+}
+
+body,
+button,
+article.assistant {
+  color: var(--ink);
+}
+body::before,
+#preferences,
+#shell,
+#bubble {
+  background: #faf9f5;
+}
+#shell,
+#bubble {
+  border-color: var(--line);
+}
+body:has(#dock:hover)::before,
+button:enabled:hover {
+  background: #e1eee9;
+  color: #104c44;
+}
+body:has(#dock:active)::before,
+button:enabled:active {
+  background: #d6eae2;
+}
+#thread {
+  gap: 18px;
+  scrollbar-color: #bdc9c3 transparent;
+}
+article {
+  line-height: 1.83;
+}
+article.user {
+  background: #dcece6;
+  border-radius: 15px 15px 4px 15px;
+}
+#shell footer,
+.group,
+select,
+dialog,
+#searchQuery {
+  background: #fff;
+  border-color: var(--line);
+}
+body.quick #shell footer {
+  background: transparent;
+}
+#shell footer:focus-within {
+  border-color: #7aa69b;
+}
+#input::placeholder {
+  color: #73817f;
+}
+.source,
+#quiet,
+#close {
+  color: var(--accent);
+}
+#sections button[aria-pressed="true"],
+.setting[aria-pressed="true"] {
+  background: #dcece6;
+  color: #13594f;
+}
+#sections {
+  background: #f1f2eb;
+}
+.setting + .setting {
+  border-color: var(--line);
+}
+.setting > svg,
+.ready em,
+.busy em {
+  color: var(--accent);
+}
+.ready em,
+.busy em {
+  background: var(--accent);
+}
+.setting[role="switch"]::after {
+  background: radial-gradient(circle at 11.5px center, #fff 8px, transparent 9px), #879692;
+}
+.setting[aria-checked="true"]::after {
+  background: radial-gradient(circle at 26.5px center, #fff 8px, transparent 9px), var(--accent);
+}
+#details,
+#confirm-switch {
+  background: #ebf1ec;
+}
+#settings-status {
+  color: #99420e;
+}
+.primary,
+#reply,
+#save-persona,
+#stop {
+  color: #fff;
+  background: var(--accent);
+}
+.primary:enabled:hover,
+#reply:hover,
+#save-persona:hover,
+#stop:hover {
+  color: #fff;
+  background: #0d534c;
+}

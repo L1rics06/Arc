@@ -1,0 +1,107 @@
+diff --git a/package/src/native/win/nativeWrapper.cpp b/package/src/native/win/nativeWrapper.cpp
+index 098e022..df9faaa 100644
+--- a/package/src/native/win/nativeWrapper.cpp
++++ b/package/src/native/win/nativeWrapper.cpp
+@@ -5346,6 +5346,29 @@ static std::string buildAcceleratorDisplayString(const std::string& accelerator)
+     return display;
+ }
+ 
++// Windows menus are Unicode-only in practice: labels arrive as UTF-8 from the
++// JS side, so convert to wide chars and call the W variants. The A variants
++// reinterpret UTF-8 bytes in the system ANSI code page, which garbles any
++// non-ASCII label (e.g. Chinese on a CP936 locale).
++static std::wstring utf8ToWideMenuLabel(const std::string& text) {
++    if (text.empty()) return std::wstring();
++    int size = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), (int)text.size(), NULL, 0);
++    if (size <= 0) return std::wstring();
++    std::wstring wide((size_t)size, 0);
++    MultiByteToWideChar(CP_UTF8, 0, text.c_str(), (int)text.size(), &wide[0], size);
++    return wide;
++}
++
++static BOOL appendMenuUtf8(HMENU menu, UINT flags, UINT_PTR id, const std::string& text) {
++    std::wstring wide = utf8ToWideMenuLabel(text);
++    return AppendMenuW(menu, flags, id, wide.empty() ? NULL : wide.c_str());
++}
++
++static BOOL modifyMenuUtf8(HMENU menu, UINT id, UINT flags, UINT_PTR idNew, const std::string& text) {
++    std::wstring wide = utf8ToWideMenuLabel(text);
++    return ModifyMenuW(menu, id, flags, idNew, wide.c_str());
++}
++
+ // Function to create Windows menu from JSON config (equivalent to createMenuFromConfig)
+ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* statusItem) {
+     HMENU menu = CreatePopupMenu();
+@@ -5396,7 +5419,7 @@ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* stat
+         if (hidden) {
+             continue;
+         } else if (type == "divider") {
+-            AppendMenuA(menu, MF_SEPARATOR, 0, NULL);
++            appendMenuUtf8(menu, MF_SEPARATOR, 0, "");
+         } else {
+             UINT flags = MF_STRING;
+             if (!enabled) flags |= MF_GRAYED;
+@@ -5456,7 +5479,7 @@ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* stat
+             }
+ 
+             // Append the menu item
+-            AppendMenuA(menu, flags, menuId, displayLabel.c_str());
++            appendMenuUtf8(menu, flags, menuId, displayLabel);
+ 
+             if (checked) {
+                 CheckMenuItem(menu, menuId, MF_BYCOMMAND | MF_CHECKED);
+@@ -5467,7 +5490,7 @@ HMENU createMenuFromConfig(const SimpleJsonValue& menuConfig, NSStatusItem* stat
+             if (submenuIt != itemData.end() && submenuIt->second.type == SimpleJsonValue::ARRAY) {
+                 HMENU submenu = createMenuFromConfig(submenuIt->second, statusItem);
+                 if (submenu) {
+-                    ModifyMenuA(menu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)submenu, displayLabel.c_str());
++                    modifyMenuUtf8(menu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)submenu, displayLabel);
+                 }
+             }
+         }
+@@ -5652,7 +5675,7 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
+                 if (subHidden) {
+                     continue;
+                 } else if (subType == "divider") {
+-                    AppendMenuA(popupMenu, MF_SEPARATOR, 0, NULL);
++                    appendMenuUtf8(popupMenu, MF_SEPARATOR, 0, "");
+                 } else {
+                     UINT flags = MF_STRING;
+                     if (!subEnabled) flags |= MF_GRAYED;
+@@ -5728,7 +5751,7 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
+                     }
+ 
+                     // Append the menu item
+-                    AppendMenuA(popupMenu, flags, menuId, displayLabel.c_str());
++                    appendMenuUtf8(popupMenu, flags, menuId, displayLabel);
+ 
+                     if (subChecked) {
+                         CheckMenuItem(popupMenu, menuId, MF_BYCOMMAND | MF_CHECKED);
+@@ -5739,14 +5762,14 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
+                     if (nestedSubmenuIt != subItemData.end() && nestedSubmenuIt->second.type == SimpleJsonValue::ARRAY) {
+                         HMENU nestedSubmenu = createMenuFromConfig(nestedSubmenuIt->second, reinterpret_cast<NSStatusItem*>(target));
+                         if (nestedSubmenu) {
+-                            ModifyMenuA(popupMenu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)nestedSubmenu, subLabel.c_str());
++                            modifyMenuUtf8(popupMenu, menuId, MF_BYCOMMAND | MF_POPUP, (UINT_PTR)nestedSubmenu, subLabel);
+                         }
+                     }
+                 }
+             }
+             
+             // Add the popup menu to the menu bar
+-            AppendMenuA(menuBar, MF_POPUP, (UINT_PTR)popupMenu, label.c_str());
++            appendMenuUtf8(menuBar, MF_POPUP, (UINT_PTR)popupMenu, label);
+         } else {
+             // Top-level item without submenu
+             UINT menuId = g_nextMenuId++;
+@@ -5758,8 +5781,8 @@ HMENU createApplicationMenuFromConfig(const SimpleJsonValue& menuConfig, StatusI
+             
+             UINT flags = MF_STRING;
+             if (!getBool("enabled", true)) flags |= MF_GRAYED;
+-            
+-            AppendMenuA(menuBar, flags, menuId, label.c_str());
++
++            appendMenuUtf8(menuBar, flags, menuId, label);
+         }
+     }
+     
